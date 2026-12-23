@@ -717,7 +717,7 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         t!(
             "Las flechas cambian el orden de las páginas. Siempre queda al menos una encendida.",
             "The arrows change the order of the pages. At least one page always stays on.",
-            "화살표로 페이지 순서를 바꿀 수 있어요. 최소 한 개 이상의 페이지는 항상 켜져 있어요."
+            "화살표로 페이지 순서를 바꿀 수 있어요. 최소 한 개의 페이지는 항상 켜져 있어요."
         ),
     );
     // El historial del portapapeles (D142): de serie, solo en memoria.

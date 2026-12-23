@@ -22,7 +22,7 @@ use notchi_core::todo::{
 // Textos de la interfaz (en español, D111).
 const TODAY: Text = Text::new("Hoy", "Today", "오늘");
 const NO_DATE: Text = Text::new("Sin fecha", "No date", "날짜 없음");
-const NOTHING_ON_DAY: Text = Text::new("Nada este día", "Nothing on this day", "이 날에는 할 일이 없어요");
+const NOTHING_ON_DAY: Text = Text::new("Nada este día", "Nothing on this day", "이날은 할 일이 없어요");
 const ADD_NO_DATE: Text = Text::new("Añadir sin fecha…", "Add without a date…", "날짜 없이 추가…");
 const WEEKDAYS: [Text; 7] = [
     Text::new("L", "M", "월"),

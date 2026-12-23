@@ -13,7 +13,7 @@ use notchi_core::i18n::Text;
 const EMPTY: Text = Text::new(
     "No hay dispositivos con batería conectados",
     "No devices with a battery connected",
-    "배터리가 있는 연결된 장치가 없어요",
+    "배터리가 있는 장치가 연결되어 있지 않아요",
 );
 const OFF: Text = Text::new(
     "Active la lectura de la batería en Configuración > Dispositivos",

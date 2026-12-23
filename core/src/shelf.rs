@@ -219,11 +219,16 @@ impl Shelf {
 /// Lo que dice la zona de soltar.
 pub fn drop_label(v: DropVerdict) -> Option<String> {
     Some(match v {
-        DropVerdict::Keep(1) => crate::t!("Suelte para guardar 1 elemento", "Drop to keep 1 item", "놓아서 항목 1개 보관").to_string(),
+        DropVerdict::Keep(1) => crate::t!(
+            "Suelte para guardar 1 elemento",
+            "Drop to keep 1 item",
+            "놓으면 항목 1개를 보관해요"
+        )
+        .to_string(),
         DropVerdict::Keep(n) => crate::tf!(
             "Suelte para guardar {n} elementos",
             "Drop to keep {n} items",
-            "놓아서 항목 {n}개 보관"
+            "놓으면 항목 {n}개를 보관해요"
         ),
         DropVerdict::Room(1) => crate::t!("Cabe 1 más", "Only 1 more fits", "1개만 더 보관할 수 있어요").to_string(),
         DropVerdict::Room(k) => crate::tf!("Caben {k} más", "Only {k} more fit", "{k}개만 더 보관할 수 있어요"),
@@ -570,8 +575,8 @@ mod tests {
             assert_eq!(fmt_size(3_355_443), "3.2 MB");
         }
         let _ko = crate::i18n::scoped(crate::i18n::Lang::Ko);
-        assert_eq!(drop_label(DropVerdict::Keep(1)).as_deref(), Some("놓아서 항목 1개 보관"));
-        assert_eq!(drop_label(DropVerdict::Keep(3)).as_deref(), Some("놓아서 항목 3개 보관"));
+        assert_eq!(drop_label(DropVerdict::Keep(1)).as_deref(), Some("놓으면 항목 1개를 보관해요"));
+        assert_eq!(drop_label(DropVerdict::Keep(3)).as_deref(), Some("놓으면 항목 3개를 보관해요"));
         assert_eq!(drop_label(DropVerdict::Room(1)).as_deref(), Some("1개만 더 보관할 수 있어요"));
         assert_eq!(drop_label(DropVerdict::Room(2)).as_deref(), Some("2개만 더 보관할 수 있어요"));
         assert_eq!(drop_label(DropVerdict::Full).as_deref(), Some("선반이 가득 찼어요"));
