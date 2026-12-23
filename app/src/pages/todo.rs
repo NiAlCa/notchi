@@ -14,11 +14,11 @@ use notchi_core::memo::Memo;
 use notchi_core::todo::{fmt_due, fmt_time, parse_quick_add, DayEntry, EntrySource, EntryState, MAX_OPEN, MAX_TITLE};
 
 // Textos de la interfaz (en español, D111).
-const TODAY: Text = Text::new("hoy", "today");
-const ADD_PLACEHOLDER: Text = Text::new("Añadir una tarea…", "Add a task…");
-const NOTHING: Text = Text::new("Nada para hoy", "Nothing for today");
-const FULL: Text = Text::new("Lleno", "Full");
-const PLANNER: Text = Text::new("Calendario", "Calendar");
+const TODAY: Text = Text::new("hoy", "today", "今日");
+const ADD_PLACEHOLDER: Text = Text::new("Añadir una tarea…", "Add a task…", "添加任务…");
+const NOTHING: Text = Text::new("Nada para hoy", "Nothing for today", "今天没有安排");
+const FULL: Text = Text::new("Lleno", "Full", "已满");
+const PLANNER: Text = Text::new("Calendario", "Calendar", "日历");
 
 /// Contador, campo y filas (dp, relativos al cuerpo de 420×140).
 const COUNTER: (f32, f32, f32, f32) = (40.0, 40.0, 64.0, 22.0);

@@ -16,7 +16,7 @@ use notchi_core::pomodoro::Phase;
 
 // Textos de la interfaz (en español, D111); los nombres de las fases salen
 // de los ajustes (`Pomodoro::name`, D126).
-const OF: Text = Text::new("de", "of");
+const OF: Text = Text::new("de", "of", "/");
 
 /// Anillo: centro, radio y grosor.
 const RING_C: (f32, f32) = (90.0, 68.0);

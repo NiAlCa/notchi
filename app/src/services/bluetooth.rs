@@ -71,7 +71,7 @@ const PKEY_LE_CATEGORY: &str = "System.Devices.Aep.Bluetooth.Le.Appearance.Categ
 /// device (earbuds / headsets / headphones), hearing aid.
 const LE_AUDIO_CATEGORIES: [u32; 6] = [0x0A, 0x21, 0x22, 0x25, 0x27, 0x29];
 
-const FALLBACK_NAME: Text = Text::new("Dispositivo Bluetooth", "Bluetooth device");
+const FALLBACK_NAME: Text = Text::new("Dispositivo Bluetooth", "Bluetooth device", "蓝牙设备");
 
 /// Bluetooth connect/disconnect watcher. Dropping it stops the watchers.
 pub struct BluetoothService {

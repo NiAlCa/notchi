@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use windows::Win32::Globalization::{GetUserDefaultUILanguage, LCIDToLocaleName};
 
 /// El idioma que daría "Sistema", para enseñarlo en la lista ("Sistema
-/// (Español)"). 0: español, 1: inglés.
+/// (Español)"). 0: español, 1: inglés, 2: chino.
 static SYSTEM: AtomicU8 = AtomicU8::new(0);
 
 /// El idioma de la interfaz de Windows.
@@ -28,10 +28,10 @@ fn rusty_files_lang() -> Option<Lang> {
 
 /// El idioma que daría "Sistema" ahora.
 pub fn system() -> Lang {
-    if SYSTEM.load(Ordering::Relaxed) == 1 {
-        Lang::En
-    } else {
-        Lang::Es
+    match SYSTEM.load(Ordering::Relaxed) {
+        1 => Lang::En,
+        2 => Lang::Zh,
+        _ => Lang::Es,
     }
 }
 
@@ -40,7 +40,14 @@ pub fn apply(chosen: bool, lang: Lang) -> Lang {
     let rf = rusty_files_lang();
     let win = windows_lang();
     let sys = i18n::resolve(None, rf, win);
-    SYSTEM.store(u8::from(sys == Lang::En), Ordering::Relaxed);
+    SYSTEM.store(
+        match sys {
+            Lang::En => 1,
+            Lang::Zh => 2,
+            Lang::Es => 0,
+        },
+        Ordering::Relaxed,
+    );
     let l = i18n::resolve(chosen.then_some(lang), rf, win);
     i18n::set_lang(l);
     pinfo!(

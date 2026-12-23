@@ -36,6 +36,7 @@ fn locale() -> PCWSTR {
         _ if ui == user => USER_LOCALE,
         Lang::En => windows::core::w!("en-US"),
         Lang::Es => windows::core::w!("es-ES"),
+        Lang::Zh => windows::core::w!("zh-CN"),
     }
 }
 
@@ -183,9 +184,9 @@ fn format_time(t: &LocalDateTime, f: TimeFormat) -> String {
             let tt = plain(windows::core::w!("tt")).filter(|s| !s.trim().is_empty());
             let tt = tt.unwrap_or_else(|| {
                 if t.hour < 12 {
-                    notchi_core::t!("a. m.", "AM")
+                    notchi_core::t!("a. m.", "AM", "上午")
                 } else {
-                    notchi_core::t!("p. m.", "PM")
+                    notchi_core::t!("p. m.", "PM", "下午")
                 }
                 .to_string()
             });

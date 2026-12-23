@@ -24,43 +24,43 @@ struct Knob {
 const KNOBS: [Knob; 7] = [
     Knob {
         key: "set.glass.blur",
-        title: Text::new("Desenfoque", "Blur"),
+        title: Text::new("Desenfoque", "Blur", "模糊"),
         range: BLUR,
         field: |p| &mut p.blur,
     },
     Knob {
         key: "set.glass.see_through",
-        title: Text::new("Transparencia", "Transparency"),
+        title: Text::new("Transparencia", "Transparency", "透明度"),
         range: SEE_THROUGH,
         field: |p| &mut p.see_through,
     },
     Knob {
         key: "set.glass.lens",
-        title: Text::new("Lupa del borde", "Edge lens"),
+        title: Text::new("Lupa del borde", "Edge lens", "边缘透镜"),
         range: LENS,
         field: |p| &mut p.lens,
     },
     Knob {
         key: "set.glass.rim",
-        title: Text::new("Brillo del borde", "Edge highlight"),
+        title: Text::new("Brillo del borde", "Edge highlight", "边缘高光"),
         range: RIM,
         field: |p| &mut p.rim,
     },
     Knob {
         key: "set.glass.dispersion",
-        title: Text::new("Arcoíris del borde", "Edge rainbow"),
+        title: Text::new("Arcoíris del borde", "Edge rainbow", "边缘彩虹"),
         range: DISPERSION,
         field: |p| &mut p.dispersion,
     },
     Knob {
         key: "set.glass.saturation",
-        title: Text::new("Color", "Color"),
+        title: Text::new("Color", "Color", "色彩"),
         range: SATURATION,
         field: |p| &mut p.saturation,
     },
     Knob {
         key: "set.glass.shadow",
-        title: Text::new("Sombra", "Shadow"),
+        title: Text::new("Sombra", "Shadow", "阴影"),
         range: SHADOW,
         field: |p| &mut p.shadow,
     },
@@ -84,22 +84,26 @@ pub(super) fn draw(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) 
         ui,
         ctl,
         if style == Style::Frost {
-            t!("Cristal esmerilado", "Frosted glass")
+            t!("Cristal esmerilado", "Frosted glass", "磨砂玻璃")
         } else {
-            t!("Cristal líquido", "Liquid glass")
+            t!("Cristal líquido", "Liquid glass", "液态玻璃")
         },
     );
     let mut kinds = vec![RowKind::Plain];
     kinds.extend([RowKind::TwoLine; KNOBS.len()]);
     let rows = p.card(ui, ctl, &kinds);
-    let slot = row(ui, rows[0], None, t!("Modo", "Mode"), None, SEGMENTED_W, ctl.c());
+    let slot = row(ui, rows[0], None, t!("Modo", "Mode", "模式"), None, SEGMENTED_W, ctl.c());
     let at = MODES.iter().position(|m| *m == prefs.mode).unwrap_or(0);
     if let Some(i) = segmented(
         ui,
         ctl,
         wid("set.glass.mode"),
         slot,
-        &[t!("Automático", "Automatic"), t!("Oscuro", "Dark"), t!("Claro", "Light")],
+        &[
+            t!("Automático", "Automatic", "自动"),
+            t!("Oscuro", "Dark", "深色"),
+            t!("Claro", "Light", "浅色"),
+        ],
         at,
     ) {
         prefs.mode = MODES[i];
@@ -120,16 +124,21 @@ pub(super) fn draw(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) 
         }
     }
 
-    p.header(ui, ctl, t!("Rendimiento del cristal", "Glass performance"));
+    p.header(ui, ctl, t!("Rendimiento del cristal", "Glass performance", "玻璃性能"));
     let rows = p.card(ui, ctl, &[RowKind::Plain, RowKind::Plain, RowKind::TwoLine]);
-    let slot = row(ui, rows[0], None, t!("Fluidez", "Smoothness"), None, SEGMENTED_W, ctl.c());
+    let slot = row(ui, rows[0], None, t!("Fluidez", "Smoothness", "流畅度"), None, SEGMENTED_W, ctl.c());
     let at = FLUENCIES.iter().position(|f| *f == prefs.fluency).unwrap_or(1);
     if let Some(i) = segmented(
         ui,
         ctl,
         wid("set.glass.fluency"),
         slot,
-        &[t!("Ahorro", "Saver"), "Normal", t!("Alta", "High"), t!("Máxima", "Maximum")],
+        &[
+            t!("Ahorro", "Saver", "省电"),
+            t!("Normal", "Normal", "标准"),
+            t!("Alta", "High", "高"),
+            t!("Máxima", "Maximum", "最高"),
+        ],
         at,
     ) {
         prefs.fluency = FLUENCIES[i];
@@ -138,7 +147,7 @@ pub(super) fn draw(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) 
         ui,
         rows[1],
         None,
-        t!("Calidad del desenfoque", "Blur quality"),
+        t!("Calidad del desenfoque", "Blur quality", "模糊质量"),
         None,
         SEGMENTED_W,
         ctl.c(),
@@ -149,7 +158,11 @@ pub(super) fn draw(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) 
         ctl,
         wid("set.glass.quality"),
         slot,
-        &[t!("Rápida", "Fast"), t!("Equilibrada", "Balanced"), t!("Máxima", "Best")],
+        &[
+            t!("Rápida", "Fast", "快速"),
+            t!("Equilibrada", "Balanced", "均衡"),
+            t!("Máxima", "Best", "最佳"),
+        ],
         at,
     ) {
         prefs.blur_quality = QUALITIES[i];
@@ -160,10 +173,11 @@ pub(super) fn draw(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) 
         rows[2],
         "set.glass.freeze",
         None,
-        t!("Congelar en reposo", "Freeze when idle"),
+        t!("Congelar en reposo", "Freeze when idle", "空闲时冻结"),
         Some(t!(
             "Con la mascota dormida, el cristal se queda quieto y gasta casi nada",
-            "While the mascot sleeps, the glass stays still and uses almost nothing"
+            "While the mascot sleeps, the glass stays still and uses almost nothing",
+            "吉祥物休眠时，玻璃停止刷新，几乎不耗资源"
         )),
         &mut prefs.freeze_in_rest,
     );
@@ -172,12 +186,12 @@ pub(super) fn draw(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) 
         ui,
         rows[0],
         None,
-        t!("Valores predeterminados", "Default values"),
+        t!("Valores predeterminados", "Default values", "默认值"),
         None,
         SLIDER_W,
         ctl.c(),
     );
-    if link_button(ui, ctl, wid("set.glass.reset"), slot, t!("Restablecer", "Reset")) {
+    if link_button(ui, ctl, wid("set.glass.reset"), slot, t!("Restablecer", "Reset", "重置")) {
         prefs = serie;
     }
 

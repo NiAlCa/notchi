@@ -44,7 +44,7 @@ const DWMWA_DARK: DWMWINDOWATTRIBUTE = DWMWINDOWATTRIBUTE(20);
 /// No lo exporta windows-rs 0.58.
 const WM_MOUSELEAVE: u32 = 0x02A3;
 
-const TITLE: Text = Text::new("Configuración", "Settings");
+const TITLE: Text = Text::new("Configuración", "Settings", "设置");
 
 /// Las secciones de la columna izquierda (spec de ajustes, 5.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,18 +82,18 @@ impl Section {
 
     pub fn title(self) -> &'static str {
         match self {
-            Section::General => "General",
-            Section::Display => t!("Pantalla", "Display"),
-            Section::Appearance => t!("Apariencia", "Appearance"),
-            Section::Pages => t!("Páginas", "Pages"),
-            Section::Notices => t!("Avisos y HUD", "Notifications and HUD"),
-            Section::Devices => t!("Dispositivos", "Devices"),
-            Section::Mascot => t!("Mascota", "Mascot"),
-            Section::Music => t!("Música y vídeo", "Music & video"),
-            Section::Pomodoro => "Pomodoro",
-            Section::Water => t!("Agua", "Water"),
-            Section::Todo => t!("Tareas", "Tasks"),
-            Section::About => t!("Acerca de", "About"),
+            Section::General => t!("General", "General", "常规"),
+            Section::Display => t!("Pantalla", "Display", "显示"),
+            Section::Appearance => t!("Apariencia", "Appearance", "外观"),
+            Section::Pages => t!("Páginas", "Pages", "页面"),
+            Section::Notices => t!("Avisos y HUD", "Notifications and HUD", "通知与 HUD"),
+            Section::Devices => t!("Dispositivos", "Devices", "设备"),
+            Section::Mascot => t!("Mascota", "Mascot", "吉祥物"),
+            Section::Music => t!("Música y vídeo", "Music & video", "音乐与视频"),
+            Section::Pomodoro => t!("Pomodoro", "Pomodoro", "番茄钟"),
+            Section::Water => t!("Agua", "Water", "喝水"),
+            Section::Todo => t!("Tareas", "Tasks", "任务"),
+            Section::About => t!("Acerca de", "About", "关于"),
         }
     }
 

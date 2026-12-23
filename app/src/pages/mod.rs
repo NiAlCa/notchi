@@ -79,13 +79,13 @@ impl PageKind {
     #[allow(dead_code)] // sin uso desde que el Shelf sustituyó al último marcador; lo usará la ventana de ajustes
     pub fn title(self) -> &'static str {
         match self {
-            PageKind::Music => notchi_core::t!("Música y vídeo", "Music & video"),
-            PageKind::Pomodoro => notchi_core::t!("Pomodoro", "Pomodoro"),
-            PageKind::Water => notchi_core::t!("Agua", "Water"),
-            PageKind::Shelf => notchi_core::t!("Estante", "Shelf"),
-            PageKind::Todo => notchi_core::t!("Tareas", "Tasks"),
-            PageKind::Devices => notchi_core::t!("Dispositivos", "Devices"),
-            PageKind::Clipboard => notchi_core::t!("Portapapeles", "Clipboard"),
+            PageKind::Music => notchi_core::t!("Música y vídeo", "Music & video", "音乐与视频"),
+            PageKind::Pomodoro => notchi_core::t!("Pomodoro", "Pomodoro", "番茄钟"),
+            PageKind::Water => notchi_core::t!("Agua", "Water", "喝水"),
+            PageKind::Shelf => notchi_core::t!("Estante", "Shelf", "文件架"),
+            PageKind::Todo => notchi_core::t!("Tareas", "Tasks", "任务"),
+            PageKind::Devices => notchi_core::t!("Dispositivos", "Devices", "设备"),
+            PageKind::Clipboard => notchi_core::t!("Portapapeles", "Clipboard", "剪贴板"),
         }
     }
 

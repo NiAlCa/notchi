@@ -217,10 +217,10 @@ impl ClipHistory {
 pub fn age_label(now: i64, at: i64) -> String {
     let secs = (now - at).max(0);
     match secs {
-        s if s < 60 => crate::t!("ahora", "now").to_string(),
+        s if s < 60 => crate::t!("ahora", "now", "刚刚").to_string(),
         s if s < 3600 => format!("{} min", s / 60),
         s if s < 86_400 => format!("{} h", s / 3600),
-        s if s < 2 * 86_400 => crate::t!("ayer", "yesterday").to_string(),
+        s if s < 2 * 86_400 => crate::t!("ayer", "yesterday", "昨天").to_string(),
         s => format!("{} d", s / 86_400),
     }
 }

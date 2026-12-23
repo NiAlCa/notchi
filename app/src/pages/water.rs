@@ -13,10 +13,10 @@ use notchi_core::i18n::Text;
 use notchi_core::water::{by_hour, fmt_liters, percent, today_ml};
 
 // Textos de la interfaz (en español, D111).
-const DRINK: Text = Text::new("Beber", "Drink");
+const DRINK: Text = Text::new("Beber", "Drink", "喝一杯");
 // "Avisos" y no "Recordatorios", que no cabe en los 56 dp del rótulo; en la
 // ventana de ajustes, con sitio, sí se llama así (D111).
-const REMINDERS: Text = Text::new("Avisos", "Reminders");
+const REMINDERS: Text = Text::new("Avisos", "Reminders", "提醒");
 
 /// Litros de hoy, objetivo y porcentaje, barra.
 const AMOUNT: (f32, f32, f32, f32) = (48.0, 44.0, 150.0, 26.0);
@@ -47,7 +47,7 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
 
     ui.c.text(&fmt_liters(ml), at(AMOUNT), &TextStyle::new(AMOUNT_SIZE).weight(Weight::Bold));
     let liters = fmt_liters(cfg.goal_ml);
-    let goal = notchi_core::tf!("de {liters} · {pct} %", "of {liters} · {pct}%");
+    let goal = notchi_core::tf!("de {liters} · {pct} %", "of {liters} · {pct}%", "目标 {liters} · {pct}%");
     ui.c.text(&goal, at(GOAL), &TextStyle::new(GOAL_SIZE).color(palette::TEXT_DIM));
     let bar = at(BAR);
     ui.c.fill_rrect(bar, bar.h / 2.0, palette::TRACK);

@@ -65,11 +65,11 @@ impl Repeat {
     /// Cómo se llama en el editor.
     pub fn label(self) -> &'static str {
         match self {
-            Repeat::Never => crate::t!("Nunca", "Never"),
-            Repeat::Daily => crate::t!("Cada día", "Every day"),
-            Repeat::Weekdays => crate::t!("Entre semana", "Weekdays"),
-            Repeat::Weekly => crate::t!("Cada semana", "Every week"),
-            Repeat::Monthly => crate::t!("Cada mes", "Every month"),
+            Repeat::Never => crate::t!("Nunca", "Never", "从不"),
+            Repeat::Daily => crate::t!("Cada día", "Every day", "每天"),
+            Repeat::Weekdays => crate::t!("Entre semana", "Weekdays", "工作日"),
+            Repeat::Weekly => crate::t!("Cada semana", "Every week", "每周"),
+            Repeat::Monthly => crate::t!("Cada mes", "Every month", "每月"),
         }
     }
 }
@@ -820,14 +820,26 @@ const MONTHS_EN: [&str; 12] = [
     "December",
 ];
 const MONTHS_SHORT_EN: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS_ZH: [&str; 7] = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+const WEEKDAYS_SHORT_ZH: [&str; 7] = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const MONTHS_ZH: [&str; 12] = [
+    "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月",
+];
+const MONTHS_SHORT_ZH: [&str; 12] = MONTHS_ZH;
 
 fn en() -> bool {
     crate::i18n::is_en()
 }
 
+fn zh() -> bool {
+    crate::i18n::lang() == crate::i18n::Lang::Zh
+}
+
 fn month_name(month: u8) -> &'static str {
     let i = (month.clamp(1, 12) - 1) as usize;
-    if en() {
+    if zh() {
+        MONTHS_ZH[i]
+    } else if en() {
         MONTHS_EN[i]
     } else {
         MONTHS[i]
@@ -846,14 +858,14 @@ pub fn fmt_due(date: Date, today: Date) -> String {
     let ago = today.days() - date.days();
     let (d, m) = (date.day, month_short(date.month));
     if ago == 1 {
-        crate::t!("ayer", "yesterday").into()
+        crate::t!("ayer", "yesterday", "昨天").into()
     } else if (-6..=6).contains(&ago) {
         format!("{} {d}", weekday_short(date))
     } else if date.year == today.year {
-        crate::tf!("{d} {m}", "{m} {d}")
+        crate::tf!("{d} {m}", "{m} {d}", "{m}{d}日")
     } else {
         let y = date.year;
-        crate::tf!("{d} {m} {y}", "{m} {d}, {y}")
+        crate::tf!("{d} {m} {y}", "{m} {d}, {y}", "{y}年{m}{d}日")
     }
 }
 
@@ -862,17 +874,17 @@ pub fn fmt_due(date: Date, today: Date) -> String {
 /// `"Tomorrow"`, `"Yesterday"` y `"Fri, Oct 30"` (`"Fri, Oct 30, 2025"`).
 pub fn fmt_day(date: Date, today: Date) -> String {
     match date.days() - today.days() {
-        0 => crate::t!("Hoy", "Today").into(),
-        1 => crate::t!("Mañana", "Tomorrow").into(),
-        -1 => crate::t!("Ayer", "Yesterday").into(),
+        0 => crate::t!("Hoy", "Today", "今天").into(),
+        1 => crate::t!("Mañana", "Tomorrow", "明天").into(),
+        -1 => crate::t!("Ayer", "Yesterday", "昨天").into(),
         _ => {
             let (w, d, m) = (weekday_short(date), date.day, month_short(date.month));
-            let s = crate::tf!("{w} {d} {m}", "{w}, {m} {d}");
+            let s = crate::tf!("{w} {d} {m}", "{w}, {m} {d}", "{w} {m}{d}日");
             if date.year == today.year {
                 s
             } else {
                 let y = date.year;
-                crate::tf!("{s} {y}", "{s}, {y}")
+                crate::tf!("{s} {y}", "{s}, {y}", "{s}，{y}年")
             }
         }
     }
@@ -886,13 +898,15 @@ pub fn fmt_heading(date: Date) -> String {
 /// El título del calendario: `"Octubre de 2026"` (`"October 2026"`).
 pub fn fmt_month(year: i32, month: u8) -> String {
     let m = capitalized(month_name(month));
-    crate::tf!("{m} de {year}", "{m} {year}")
+    crate::tf!("{m} de {year}", "{m} {year}", "{year}年{m}")
 }
 
 /// La abreviatura de un día: `"mié"` (`"Wed"`).
 pub fn weekday_short(date: Date) -> &'static str {
     let i = date.weekday() as usize % 7;
-    if en() {
+    if zh() {
+        WEEKDAYS_SHORT_ZH[i]
+    } else if en() {
         WEEKDAYS_SHORT_EN[i]
     } else {
         WEEKDAYS_SHORT[i]
@@ -902,7 +916,9 @@ pub fn weekday_short(date: Date) -> &'static str {
 /// La abreviatura de un mes (1 a 12): `"oct"` (`"Oct"`).
 pub fn month_short(month: u8) -> &'static str {
     let i = (month.clamp(1, 12) - 1) as usize;
-    if en() {
+    if zh() {
+        MONTHS_SHORT_ZH[i]
+    } else if en() {
         MONTHS_SHORT_EN[i]
     } else {
         MONTHS_SHORT[i]
@@ -918,7 +934,9 @@ pub fn capitalized(s: &str) -> String {
 /// `"miércoles"` (`"Wednesday"`).
 pub fn weekday_name(date: Date) -> &'static str {
     let i = date.weekday() as usize % 7;
-    if en() {
+    if zh() {
+        WEEKDAYS_ZH[i]
+    } else if en() {
         WEEKDAYS_EN[i]
     } else {
         WEEKDAYS[i]

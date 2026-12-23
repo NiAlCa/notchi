@@ -1,8 +1,7 @@
-//! El idioma de la interfaz: español o inglés (D147, spec
-//! `superpowers/specs/2026-12-21-ingles-y-espanol-design.md`).
+//! El idioma de la interfaz: español, inglés o chino simplificado (D147 + zh).
 //!
-//! Cada texto lleva sus dos versiones donde se usa, con [`t!`] o [`tf!`]:
-//! el compilador no deja escribir una sin la otra. El idioma activo es uno
+//! Cada texto lleva sus tres versiones donde se usa, con [`t!`] o [`tf!`]:
+//! el compilador no deja escribir una sin las otras. El idioma activo es uno
 //! para todo el proceso; los tests lo cambian solo en su hilo con
 //! [`scoped`], porque corren en paralelo.
 
@@ -16,6 +15,7 @@ pub enum Lang {
     #[default]
     En,
     Es,
+    Zh,
 }
 
 impl Lang {
@@ -24,16 +24,18 @@ impl Lang {
         match self {
             Lang::En => "English",
             Lang::Es => "Español",
+            Lang::Zh => "简体中文",
         }
     }
 
     /// El idioma de una etiqueta BCP 47 o de un código de Rusty Files
-    /// (`"es-ES"`, `"es-419"`, `"es"`, `"en-US"`, `"de-DE"`): español si es
-    /// cualquier variante de español; inglés si no.
+    /// (`"es-ES"`, `"zh-CN"`, `"en-US"`, `"de-DE"`).
     pub fn from_tag(tag: &str) -> Lang {
         let primary = tag.trim().split(['-', '_']).next().unwrap_or("");
         if primary.eq_ignore_ascii_case("es") {
             Lang::Es
+        } else if primary.eq_ignore_ascii_case("zh") {
+            Lang::Zh
         } else {
             Lang::En
         }
@@ -44,12 +46,14 @@ impl Lang {
         match self {
             Lang::En => "en-us",
             Lang::Es => "es-es",
+            Lang::Zh => "zh-cn",
         }
     }
 }
 
 const ES: u8 = 0;
 const EN: u8 = 1;
+const ZH: u8 = 2;
 
 /// El idioma de todo el proceso. De serie, español: es el que tenían los
 /// textos antes de D147 y el que esperan los tests que ya había.
@@ -62,27 +66,41 @@ thread_local! {
 
 /// El idioma activo.
 pub fn lang() -> Lang {
-    OVERRIDE
-        .with(Cell::get)
-        .unwrap_or_else(|| if ACTIVE.load(Ordering::Relaxed) == EN { Lang::En } else { Lang::Es })
+    OVERRIDE.with(Cell::get).unwrap_or_else(|| match ACTIVE.load(Ordering::Relaxed) {
+        EN => Lang::En,
+        ZH => Lang::Zh,
+        _ => Lang::Es,
+    })
 }
 
-/// Si el idioma activo es el inglés (lo usan las macros).
+/// Si el idioma activo es el inglés.
 pub fn is_en() -> bool {
     lang() == Lang::En
 }
 
+/// Si el idioma activo es el español (usa coma decimal y espacio en `%`).
+pub fn is_es() -> bool {
+    lang() == Lang::Es
+}
+
 /// Cambia el idioma de todo el proceso.
 pub fn set_lang(l: Lang) {
-    ACTIVE.store(if l == Lang::En { EN } else { ES }, Ordering::Relaxed);
+    ACTIVE.store(
+        match l {
+            Lang::En => EN,
+            Lang::Es => ES,
+            Lang::Zh => ZH,
+        },
+        Ordering::Relaxed,
+    );
 }
 
 /// El texto en el idioma activo.
-pub fn tr(es: &'static str, en: &'static str) -> &'static str {
-    if is_en() {
-        en
-    } else {
-        es
+pub fn tr(es: &'static str, en: &'static str, zh: &'static str) -> &'static str {
+    match lang() {
+        Lang::En => en,
+        Lang::Es => es,
+        Lang::Zh => zh,
     }
 }
 
@@ -117,13 +135,14 @@ pub fn rusty_files_lang(settings_toml: &str) -> Option<Lang> {
 }
 
 /// Las opciones de la lista "Idioma" de Configuración, en orden: Sistema,
-/// English, Español. Qué posición tiene lo guardado (`language_chosen`,
+/// English, Español, 简体中文. Qué posición tiene lo guardado (`language_chosen`,
 /// `language`).
 pub fn choice_index(chosen: bool, lang: Lang) -> usize {
     match (chosen, lang) {
         (false, _) => 0,
         (true, Lang::En) => 1,
         (true, Lang::Es) => 2,
+        (true, Lang::Zh) => 3,
     }
 }
 
@@ -133,38 +152,40 @@ pub fn from_choice(i: usize, current: Lang) -> (bool, Lang) {
     match i {
         1 => (true, Lang::En),
         2 => (true, Lang::Es),
+        3 => (true, Lang::Zh),
         _ => (false, current),
     }
 }
 
 /// Un número con decimales como se escribe en el idioma activo: coma en
-/// español (`1,5`), punto en inglés (`1.5`).
+/// español (`1,5`), punto en inglés y chino (`1.5`).
 pub fn decimal(value: f64, decimals: usize) -> String {
     let s = format!("{value:.decimals$}");
-    if is_en() {
-        s
-    } else {
+    if is_es() {
         s.replace('.', ",")
+    } else {
+        s
     }
 }
 
-/// Un texto con sus dos versiones que se puede guardar en una constante:
-/// `const EMPTY: Text = Text::new("Nada", "Nothing");`. Se escribe con `{}`
+/// Un texto con sus tres versiones que se puede guardar en una constante:
+/// `const EMPTY: Text = Text::new("Nada", "Nothing", "无");`. Se escribe con `{}`
 /// y se presta como `&str` (`&EMPTY`) en el idioma activo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Text {
     pub es: &'static str,
     pub en: &'static str,
+    pub zh: &'static str,
 }
 
 impl Text {
-    pub const fn new(es: &'static str, en: &'static str) -> Text {
-        Text { es, en }
+    pub const fn new(es: &'static str, en: &'static str, zh: &'static str) -> Text {
+        Text { es, en, zh }
     }
 
     /// El del idioma activo.
     pub fn get(self) -> &'static str {
-        tr(self.es, self.en)
+        tr(self.es, self.en, self.zh)
     }
 }
 
@@ -182,32 +203,32 @@ impl std::fmt::Display for Text {
 }
 
 /// Un porcentaje como se escribe en el idioma activo: `"50 %"` en español,
-/// con espacio (D111), y `"50%"` en inglés.
+/// con espacio (D111), y `"50%"` en inglés y chino.
 pub fn percent(n: impl std::fmt::Display) -> String {
-    if is_en() {
-        format!("{n}%")
-    } else {
+    if is_es() {
         format!("{n} %")
+    } else {
+        format!("{n}%")
     }
 }
 
-/// `t!("Español", "English")`: el texto (`&'static str`) en el idioma activo.
+/// `t!("Español", "English", "简体中文")`: el texto (`&'static str`) en el idioma activo.
 #[macro_export]
 macro_rules! t {
-    ($es:literal, $en:literal $(,)?) => {
-        $crate::i18n::tr($es, $en)
+    ($es:literal, $en:literal, $zh:literal $(,)?) => {
+        $crate::i18n::tr($es, $en, $zh)
     };
 }
 
-/// `tf!("{n} elementos", "{n} items")`: `format!` con el texto del idioma
-/// activo. Admite los mismos argumentos que `format!` detrás de los dos textos.
+/// `tf!("{n} elementos", "{n} items", "{n} 个项目")`: `format!` con el texto
+/// del idioma activo. Admite los mismos argumentos que `format!` detrás de los tres textos.
 #[macro_export]
 macro_rules! tf {
-    ($es:literal, $en:literal $(, $arg:expr)* $(,)?) => {
-        if $crate::i18n::is_en() {
-            format!($en $(, $arg)*)
-        } else {
-            format!($es $(, $arg)*)
+    ($es:literal, $en:literal, $zh:literal $(, $arg:expr)* $(,)?) => {
+        match $crate::i18n::lang() {
+            $crate::i18n::Lang::En => format!($en $(, $arg)*),
+            $crate::i18n::Lang::Es => format!($es $(, $arg)*),
+            $crate::i18n::Lang::Zh => format!($zh $(, $arg)*),
         }
     };
 }
@@ -220,6 +241,9 @@ mod tests {
     fn any_spanish_variant_is_spanish_and_the_rest_english() {
         for tag in ["es", "es-ES", "es-419", "ES_mx", " es-AR "] {
             assert_eq!(Lang::from_tag(tag), Lang::Es, "{tag}");
+        }
+        for tag in ["zh", "zh-CN", "zh_TW", "ZH-hans"] {
+            assert_eq!(Lang::from_tag(tag), Lang::Zh, "{tag}");
         }
         for tag in ["en-US", "en", "de-DE", "tr", "pt-BR", "", "eses"] {
             assert_eq!(Lang::from_tag(tag), Lang::En, "{tag}");
@@ -252,20 +276,20 @@ mod tests {
         assert_eq!(lang(), Lang::Es, "de serie, español");
         {
             let _en = scoped(Lang::En);
-            assert_eq!(t!("Hola", "Hello"), "Hello");
+            assert_eq!(t!("Hola", "Hello", "你好"), "Hello");
             let n = 3;
-            assert_eq!(tf!("{n} elementos", "{n} items"), "3 items");
-            assert_eq!(tf!("{} de {}", "{} of {}", 1, 2), "1 of 2");
+            assert_eq!(tf!("{n} elementos", "{n} items", "{n} 个项目"), "3 items");
+            assert_eq!(tf!("{} de {}", "{} of {}", "{} / {}", 1, 2), "1 of 2");
             std::thread::spawn(|| assert_eq!(lang(), Lang::Es, "otro hilo no lo ve"))
                 .join()
                 .unwrap();
         }
-        assert_eq!(t!("Hola", "Hello"), "Hola");
+        assert_eq!(t!("Hola", "Hello", "你好"), "Hola");
     }
 
     #[test]
     fn a_text_constant_follows_the_language() {
-        const HI: Text = Text::new("Hola", "Hello");
+        const HI: Text = Text::new("Hola", "Hello", "你好");
         fn takes(s: &str) -> String {
             s.to_string()
         }
@@ -292,7 +316,8 @@ mod tests {
         assert_eq!(choice_index(false, Lang::En), 0);
         assert_eq!(choice_index(true, Lang::En), 1);
         assert_eq!(choice_index(true, Lang::Es), 2);
-        for (i, l) in [(1, Lang::En), (2, Lang::Es)] {
+        assert_eq!(choice_index(true, Lang::Zh), 3);
+        for (i, l) in [(1, Lang::En), (2, Lang::Es), (3, Lang::Zh)] {
             let (chosen, lang) = from_choice(i, Lang::Es);
             assert_eq!((chosen, lang), (true, l));
             assert_eq!(choice_index(chosen, lang), i);
@@ -304,6 +329,8 @@ mod tests {
     fn each_language_names_itself() {
         assert_eq!(Lang::En.native_name(), "English");
         assert_eq!(Lang::Es.native_name(), "Español");
+        assert_eq!(Lang::Zh.native_name(), "简体中文");
         assert_eq!(Lang::Es.locale(), "es-es");
+        assert_eq!(Lang::Zh.locale(), "zh-cn");
     }
 }
