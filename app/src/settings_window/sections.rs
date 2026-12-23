@@ -176,7 +176,7 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.autostart",
         None,
-        t!("Iniciar con Windows", "Start with Windows"),
+        t!("Iniciar con Windows", "Start with Windows", "Windows와 함께 시작"),
         None,
         &mut s.autostart,
     );
@@ -186,8 +186,8 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ui,
         rows[0],
         None,
-        t!("Abrir el notch", "Open the notch"),
-        Some(t!("Al llegar el puntero", "When the pointer reaches it")),
+        t!("Abrir el notch", "Open the notch", "노치 열기"),
+        Some(t!("Al llegar el puntero", "When the pointer reaches it", "마우스 포인터가 닿을 때")),
         SEGMENTED_W,
         ctl.c(),
     );
@@ -198,7 +198,12 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         wid("set.hover"),
         slot,
-        &[t!("Rápido", "Fast"), "Normal", t!("Lento", "Slow"), t!("Solo clic", "Click only")],
+        &[
+            t!("Rápido", "Fast", "빠름"),
+            t!("Normal", "Normal", "보통"),
+            t!("Lento", "Slow", "느림"),
+            t!("Solo clic", "Click only", "클릭만"),
+        ],
         at,
     ) {
         s.hover = HOVER[i];
@@ -209,10 +214,11 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.lift",
         None,
-        t!("Elevar al pasar", "Lift on hover"),
+        t!("Elevar al pasar", "Lift on hover", "마우스 올리면 커짐"),
         Some(t!(
             "El notch cerrado crece un poco bajo el puntero",
-            "The closed notch grows a little under the pointer"
+            "The closed notch grows a little under the pointer",
+            "포인터를 올리면 닫힌 노치가 살짝 커져요"
         )),
         &mut s.lift_on_hover,
     );
@@ -223,10 +229,11 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ui,
         rows[0],
         None,
-        t!("Clic derecho en el notch", "Right-click on the notch"),
+        t!("Clic derecho en el notch", "Right-click on the notch", "노치 우클릭"),
         Some(t!(
             "Minimalista o llevarlo a la pantalla siguiente",
-            "Minimal, or move it to the next display"
+            "Minimal, or move it to the next display",
+            "미니멀 모드 전환 또는 다음 디스플레이로 이동"
         )),
         SEGMENTED_W,
         ctl.c(),
@@ -238,7 +245,10 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         wid("set.right_click"),
         slot,
-        &[t!("Minimalista", "Minimal"), t!("Otra pantalla", "Next display")],
+        &[
+            t!("Minimalista", "Minimal", "미니멀"),
+            t!("Otra pantalla", "Next display", "다음 디스플레이"),
+        ],
         at,
     ) {
         s.right_click = CLICKS[i];
@@ -247,9 +257,19 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     // El idioma de la interfaz (D147): "Sistema" sigue a Rusty Files o a
     // Windows; los nombres de los idiomas van en su propio idioma.
     let rows = p.card(ui, ctl, &[RowKind::Plain]);
-    let slot = row(ui, rows[0], None, t!("Idioma", "Language"), None, SEGMENTED_W, ctl.c());
-    let system = notchi_core::tf!("Sistema ({})", "System ({})", crate::language::system().native_name());
-    let names = [system.as_str(), Lang::En.native_name(), Lang::Es.native_name()];
+    let slot = row(ui, rows[0], None, t!("Idioma", "Language", "언어"), None, SEGMENTED_W, ctl.c());
+    let system = notchi_core::tf!(
+        "Sistema ({})",
+        "System ({})",
+        "시스템 ({})",
+        crate::language::system().native_name()
+    );
+    let names = [
+        system.as_str(),
+        Lang::En.native_name(),
+        Lang::Es.native_name(),
+        Lang::Ko.native_name(),
+    ];
     let at = choice_index(s.language_chosen, s.language);
     if let Some(i) = dropdown(ui, ctl, wid("set.language"), slot, &names, at) {
         (s.language_chosen, s.language) = from_choice(i, s.language);
@@ -283,7 +303,7 @@ fn display(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, displays
         ui.c.text(&(i + 1).to_string(), Rect::new(r.x, r.center().y - 16.0, r.w, 24.0), &num);
         if d.primary {
             let st = TextStyle::new(11.0).color(text).center();
-            ui.c.text(t!("Principal", "Main"), Rect::new(r.x, r.center().y + 8.0, r.w, 16.0), &st);
+            ui.c.text(t!("Principal", "Main", "주"), Rect::new(r.x, r.center().y + 8.0, r.w, 16.0), &st);
         }
         if resp.clicked {
             s.monitor = MonitorChoice::Device {
@@ -297,7 +317,8 @@ fn display(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, displays
         ctl,
         t!(
             "Pulse una pantalla para poner el notch en ella.",
-            "Click a display to put the notch on it."
+            "Click a display to put the notch on it.",
+            "노치를 표시할 디스플레이를 클릭하세요."
         ),
     );
     let rows = p.card(ui, ctl, &[RowKind::TwoLine]);
@@ -308,10 +329,15 @@ fn display(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, displays
         rows[0],
         "set.monitor.main",
         None,
-        t!("Seguir a la pantalla principal", "Follow the main display"),
+        t!(
+            "Seguir a la pantalla principal",
+            "Follow the main display",
+            "주 디스플레이 따라가기"
+        ),
         Some(t!(
             "Si cambia la principal, el notch se va con ella",
-            "If the main display changes, the notch moves with it"
+            "If the main display changes, the notch moves with it",
+            "주 디스플레이가 바뀌면 노치도 함께 이동해요"
         )),
         &mut main,
     );
@@ -335,7 +361,7 @@ fn display(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, displays
         ui,
         rows[0],
         None,
-        t!("Tamaño del notch", "Notch size"),
+        t!("Tamaño del notch", "Notch size", "노치 크기"),
         Some(&pct),
         SLIDER_W,
         ctl.c(),
@@ -349,14 +375,14 @@ fn display(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, displays
 /// "Rusty Files" (D157): elegirla sigue su skin; elegir otra la deja.
 fn styles(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     let c = ctl.c();
-    p.header(ui, ctl, t!("Estilo", "Style"));
+    p.header(ui, ctl, t!("Estilo", "Style", "스타일"));
     let area = p.free_card(ui, ctl, STYLE_H);
     const STYLES: [(Style, Text); 5] = [
-        (Style::Classic, Text::new("Clásico", "Classic")),
-        (Style::Smoke, Text::new("Ahumado", "Smoked")),
-        (Style::Frost, Text::new("Esmerilado", "Frosted")),
-        (Style::Liquid, Text::new("Líquido", "Liquid")),
-        (Style::Light, Text::new("Claro", "Light")),
+        (Style::Classic, Text::new("Clásico", "Classic", "클래식")),
+        (Style::Smoke, Text::new("Ahumado", "Smoked", "스모크")),
+        (Style::Frost, Text::new("Esmerilado", "Frosted", "프로스트")),
+        (Style::Liquid, Text::new("Líquido", "Liquid", "리퀴드")),
+        (Style::Light, Text::new("Claro", "Light", "라이트")),
     ];
     let addon = crate::addon::layout().is_addon();
     let following = follows_rusty_skin(s);
@@ -395,7 +421,8 @@ fn styles(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
             ctl,
             t!(
                 "El notch sigue el tema, el color de énfasis y el fondo de Rusty Files (cristal, acrílico o sólido). Su estilo y su cristal de aquí se guardan para cuando elija otro.",
-                "The notch follows Rusty Files' theme, accent colour and backdrop (glass, acrylic or solid). Your own style and glass here are kept for when you pick another one."
+                "The notch follows Rusty Files' theme, accent colour and backdrop (glass, acrylic or solid). Your own style and glass here are kept for when you pick another one.",
+                "노치가 Rusty Files의 테마, 강조 색상, 배경(글래스, 아크릴 또는 단색)을 따라가요. 여기서 설정한 스타일과 글래스 옵션은 다른 스타일을 선택할 때를 위해 보관돼요."
             ),
         );
     }
@@ -442,10 +469,11 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.minimal",
         None,
-        t!("Minimalista", "Minimal"),
+        t!("Minimalista", "Minimal", "미니멀"),
         Some(t!(
             "El notch cerrado se queda en una raya",
-            "The closed notch shrinks to a thin line"
+            "The closed notch shrinks to a thin line",
+            "닫힌 노치를 얇은 선으로 줄여요"
         )),
         &mut s.minimal,
     );
@@ -455,15 +483,28 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.clock_date",
         None,
-        t!("Fecha completa en el notch cerrado", "Full date on the closed notch"),
+        t!(
+            "Fecha completa en el notch cerrado",
+            "Full date on the closed notch",
+            "닫힌 노치에 전체 날짜 표시"
+        ),
         Some(t!(
             "Junto a la hora; el notch se ensancha",
-            "Next to the time; the notch gets wider"
+            "Next to the time; the notch gets wider",
+            "시간 옆에 표시되며 노치가 넓어져요"
         )),
         &mut s.clock_date,
     );
     let rows = p.card(ui, ctl, &[RowKind::Plain; 2]);
-    let slot = row(ui, rows[1], None, t!("Formato de fecha", "Date format"), None, SEGMENTED_W, ctl.c());
+    let slot = row(
+        ui,
+        rows[1],
+        None,
+        t!("Formato de fecha", "Date format", "날짜 형식"),
+        None,
+        SEGMENTED_W,
+        ctl.c(),
+    );
     const DATES: [DateFormat; 4] = [DateFormat::Full, DateFormat::Short, DateFormat::DayMonth, DateFormat::Numeric];
     let at = DATES.iter().position(|f| *f == s.date_format).unwrap_or(0);
     if let Some(i) = segmented(
@@ -472,16 +513,24 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         wid("set.date_format"),
         slot,
         &[
-            t!("Completa", "Full"),
-            t!("Corta", "Short"),
-            t!("Día y mes", "Day and month"),
-            t!("Números", "Numbers"),
+            t!("Completa", "Full", "전체"),
+            t!("Corta", "Short", "간단히"),
+            t!("Día y mes", "Day and month", "월과 일"),
+            t!("Números", "Numbers", "숫자"),
         ],
         at,
     ) {
         s.date_format = DATES[i];
     }
-    let slot = row(ui, rows[0], None, t!("Formato de hora", "Time format"), None, SEGMENTED_W, ctl.c());
+    let slot = row(
+        ui,
+        rows[0],
+        None,
+        t!("Formato de hora", "Time format", "시간 형식"),
+        None,
+        SEGMENTED_W,
+        ctl.c(),
+    );
     const FORMATS: [TimeFormat; 3] = [TimeFormat::System, TimeFormat::H24, TimeFormat::H12];
     let at = FORMATS.iter().position(|f| *f == s.time_format).unwrap_or(0);
     if let Some(i) = segmented(
@@ -489,7 +538,11 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         wid("set.time_format"),
         slot,
-        &[t!("Como Windows", "Like Windows"), "24 h", "12 h"],
+        &[
+            t!("Como Windows", "Like Windows", "Windows 기본값"),
+            t!("24 h", "24 h", "24시간"),
+            t!("12 h", "12 h", "12시간"),
+        ],
         at,
     ) {
         s.time_format = FORMATS[i];
@@ -497,7 +550,7 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
 
     // Cuándo desaparece el notch: lo decide el usuario, con cualquier
     // estilo (D118).
-    p.header(ui, ctl, t!("Ocultar el notch", "Hide the notch"));
+    p.header(ui, ctl, t!("Ocultar el notch", "Hide the notch", "노치 숨기기"));
     let rows = p.card(ui, ctl, &[RowKind::TwoLine, RowKind::TwoLine]);
     switch_row(
         ui,
@@ -505,10 +558,15 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.capture",
         None,
-        t!("En capturas y al compartir pantalla", "In screenshots and screen sharing"),
+        t!(
+            "En capturas y al compartir pantalla",
+            "In screenshots and screen sharing",
+            "캡처 및 화면 공유에서 숨기기"
+        ),
         Some(t!(
             "Capturas, grabaciones y videollamadas no lo ven",
-            "Screenshots, recordings and video calls don't show it"
+            "Screenshots, recordings and video calls don't show it",
+            "스크린샷, 녹화, 화상 통화에 표시되지 않아요"
         )),
         &mut s.hide_in_capture,
     );
@@ -518,12 +576,24 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.fullscreen",
         None,
-        t!("En pantalla completa", "In full screen"),
-        Some(t!("Juegos, vídeos y presentaciones", "Games, videos and presentations")),
+        t!("En pantalla completa", "In full screen", "전체 화면에서 숨기기"),
+        Some(t!(
+            "Juegos, vídeos y presentaciones",
+            "Games, videos and presentations",
+            "게임, 동영상, 프레젠테이션"
+        )),
         &mut s.hide_fullscreen,
     );
     if s.style.is_glass() && !s.hide_in_capture {
-        p.note(ui, ctl, t!("Sin ocultarse en capturas, el Esmerilado y el Líquido se ven como el Ahumado: el cristal necesita copiar lo que hay detrás sin copiarse a sí mismo.", "If the notch isn't hidden from captures, Frosted and Liquid look like Smoked: the glass has to copy what's behind it without copying itself."));
+        p.note(
+            ui,
+            ctl,
+            t!(
+                "Sin ocultarse en capturas, el Esmerilado y el Líquido se ven como el Ahumado: el cristal necesita copiar lo que hay detrás sin copiarse a sí mismo.",
+                "If the notch isn't hidden from captures, Frosted and Liquid look like Smoked: the glass has to copy what's behind it without copying itself.",
+                "캡처에서 숨기지 않으면 프로스트와 리퀴드 스타일이 스모크처럼 보여요. 글래스 효과는 자기 자신을 제외하고 뒤 화면을 복사해야 해요."
+            ),
+        );
     }
 }
 
@@ -590,13 +660,23 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     let c = ctl.c();
     for (slot, (&page, r)) in order.0.iter().zip(rows).enumerate() {
         let (key, title, icon, color) = match page {
-            0 => ("set.page.music", t!("Música y vídeo", "Music & video"), Icon::Music, 0xFF375F),
-            1 => ("set.page.pomodoro", "Pomodoro", Icon::Timer, 0xFF7A59),
-            2 => ("set.page.water", t!("Agua", "Water"), Icon::Drop, 0x4AB3FF),
-            3 => ("set.page.shelf", t!("Estante", "Shelf"), Icon::Tray, 0xFF9F0A),
-            4 => ("set.page.todo", t!("Tareas", "Tasks"), Icon::ListChecks, 0xA78BFA),
-            5 => ("set.page.devices", t!("Dispositivos", "Devices"), Icon::Battery, 0x30D158),
-            _ => ("set.page.clipboard", t!("Portapapeles", "Clipboard"), Icon::Clipboard, 0x0A84FF),
+            0 => (
+                "set.page.music",
+                t!("Música y vídeo", "Music & video", "음악 및 동영상"),
+                Icon::Music,
+                0xFF375F,
+            ),
+            1 => ("set.page.pomodoro", t!("Pomodoro", "Pomodoro", "포모도로"), Icon::Timer, 0xFF7A59),
+            2 => ("set.page.water", t!("Agua", "Water", "물"), Icon::Drop, 0x4AB3FF),
+            3 => ("set.page.shelf", t!("Estante", "Shelf", "선반"), Icon::Tray, 0xFF9F0A),
+            4 => ("set.page.todo", t!("Tareas", "Tasks", "할 일"), Icon::ListChecks, 0xA78BFA),
+            5 => ("set.page.devices", t!("Dispositivos", "Devices", "장치"), Icon::Battery, 0x30D158),
+            _ => (
+                "set.page.clipboard",
+                t!("Portapapeles", "Clipboard", "클립보드"),
+                Icon::Clipboard,
+                0x0A84FF,
+            ),
         };
         let value = match page {
             0 => &mut s.pages.music,
@@ -636,7 +716,8 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         t!(
             "Las flechas cambian el orden de las páginas. Siempre queda al menos una encendida.",
-            "The arrows change the order of the pages. At least one page always stays on."
+            "The arrows change the order of the pages. At least one page always stays on.",
+            "화살표로 페이지 순서를 바꿀 수 있어요. 최소 한 개 이상의 페이지는 항상 켜져 있어요."
         ),
     );
     // El historial del portapapeles (D142): de serie, solo en memoria.
@@ -647,8 +728,16 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.clip.keep",
         Some((Icon::Clipboard, Color::hex(0x0A84FF))),
-        t!("Guardar el historial del portapapeles", "Save clipboard history"),
-        Some(t!("Si no, se borra al cerrar Notchi", "Otherwise it's cleared when Notchi closes")),
+        t!(
+            "Guardar el historial del portapapeles",
+            "Save clipboard history",
+            "클립보드 기록 저장"
+        ),
+        Some(t!(
+            "Si no, se borra al cerrar Notchi",
+            "Otherwise it's cleared when Notchi closes",
+            "끄면 Notchi를 닫을 때 기록이 지워져요"
+        )),
         &mut s.keep_clipboard,
     );
     p.note(
@@ -656,7 +745,8 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         t!(
             "Lo que los gestores de contraseñas marcan como privado nunca entra en el historial, y nada sale del PC.",
-            "Anything password managers mark as private never enters the history, and nothing leaves your PC."
+            "Anything password managers mark as private never enters the history, and nothing leaves your PC.",
+            "비밀번호 관리자가 비공개로 표시한 항목은 기록에 남지 않으며, 어떤 데이터도 PC 밖으로 나가지 않아요."
         ),
     );
 }
@@ -674,11 +764,13 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
         Some((Icon::Battery, green)),
         t!(
             "Leer la batería de los dispositivos inalámbricos",
-            "Read the battery of wireless devices"
+            "Read the battery of wireless devices",
+            "무선 장치 배터리 읽기"
         ),
         Some(t!(
             "Pregunta a los dispositivos cada pocos minutos",
-            "Asks the devices every few minutes"
+            "Asks the devices every few minutes",
+            "몇 분마다 장치 배터리 상태를 확인해요"
         )),
         &mut s.devices.enabled,
     );
@@ -688,7 +780,7 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
         rows[1],
         "set.dev.bar",
         None,
-        t!("Mostrar en la barra", "Show in the bar"),
+        t!("Mostrar en la barra", "Show in the bar", "표시줄에 표시"),
         None,
         &mut s.devices.in_bar,
     );
@@ -698,7 +790,7 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
         rows[2],
         "set.dev.page",
         None,
-        t!("Página Dispositivos", "Devices page"),
+        t!("Página Dispositivos", "Devices page", "장치 페이지"),
         None,
         &mut s.pages.devices,
     );
@@ -710,7 +802,7 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
         rows[0],
         "set.dev.alert",
         Some((Icon::Bell, Color::hex(0xFF453A))),
-        t!("Avisar con batería baja", "Low battery alert"),
+        t!("Avisar con batería baja", "Low battery alert", "배터리 부족 알림"),
         None,
         &mut s.devices.low_alert,
     );
@@ -722,22 +814,26 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
         ctl,
         rows[1],
         "set.dev.threshold",
-        t!("Umbral", "Threshold"),
+        t!("Umbral", "Threshold", "기준값"),
         &mut t,
         (lo as u32, hi as u32, 5),
         &label,
     );
     s.devices.low_threshold = t as u8;
 
-    p.header(ui, ctl, t!("Detectados", "Detected"));
+    p.header(ui, ctl, t!("Detectados", "Detected", "감지된 장치"));
     if list.is_empty() {
-        p.note(ui, ctl, t!("Ninguno detectado todavía.", "None detected yet."));
+        p.note(
+            ui,
+            ctl,
+            t!("Ninguno detectado todavía.", "None detected yet.", "아직 감지된 장치가 없어요."),
+        );
         return;
     }
     let rows = p.card(ui, ctl, &vec![RowKind::TwoLine; list.len()]);
     for (i, (d, r)) in list.iter().zip(rows).enumerate() {
         let family = match d.source {
-            Source::Vendor => t!("Marca", "Brand"),
+            Source::Vendor => t!("Marca", "Brand", "브랜드"),
             Source::HidStandard => "HID",
             Source::Bluetooth => "Bluetooth",
             Source::Gamepad => "Xbox",
@@ -760,7 +856,7 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
 }
 
 fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
-    p.header(ui, ctl, t!("Avisos", "Notifications"));
+    p.header(ui, ctl, t!("Avisos", "Notifications", "알림"));
     let rows = p.card(ui, ctl, &[RowKind::Plain; 3]);
     let n = &mut s.notices;
     switch_row(
@@ -769,7 +865,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.n.charger",
         Some((Icon::Bolt, Color::hex(0x30D158))),
-        t!("Cargador", "Charger"),
+        t!("Cargador", "Charger", "충전기"),
         None,
         &mut n.charger,
     );
@@ -779,7 +875,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.n.headphones",
         Some((Icon::Headphones, Color::hex(0x0A84FF))),
-        t!("Auriculares", "Headphones"),
+        t!("Auriculares", "Headphones", "헤드폰"),
         None,
         &mut n.headphones,
     );
@@ -789,7 +885,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[2],
         "set.n.network",
         Some((Icon::Wifi, Color::hex(0x64D2FF))),
-        "Internet",
+        t!("Internet", "Internet", "인터넷"),
         None,
         &mut n.network,
     );
@@ -802,7 +898,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.h.volume",
         Some((Icon::Volume, Color::hex(0xFF375F))),
-        t!("Volumen", "Volume"),
+        t!("Volumen", "Volume", "볼륨"),
         None,
         &mut h.volume,
     );
@@ -812,7 +908,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.h.brightness",
         Some((Icon::Sun, Color::hex(0xFF9F0A))),
-        t!("Brillo", "Brightness"),
+        t!("Brillo", "Brightness", "밝기"),
         None,
         &mut h.brightness,
     );
@@ -822,7 +918,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[2],
         "set.h.caps",
         Some((Icon::CapsLock, Color::hex(0x8E8E93))),
-        t!("Bloq Mayús", "Caps Lock"),
+        t!("Bloq Mayús", "Caps Lock", "Caps Lock"),
         None,
         &mut h.caps_lock,
     );
@@ -832,7 +928,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[3],
         "set.h.language",
         Some((Icon::Keyboard, Color::hex(0x8E8E93))),
-        t!("Idioma del teclado", "Keyboard language"),
+        t!("Idioma del teclado", "Keyboard language", "키보드 언어"),
         None,
         &mut h.language,
     );
@@ -841,7 +937,8 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         t!(
             "Con Bloq Mayús e Idioma del teclado apagados, Notchi deja de mirar el teclado.",
-            "With Caps Lock and Keyboard language off, Notchi stops watching the keyboard."
+            "With Caps Lock and Keyboard language off, Notchi stops watching the keyboard.",
+            "Caps Lock과 키보드 언어를 모두 끄면 Notchi가 키보드를 감시하지 않아요."
         ),
     );
 }
@@ -854,21 +951,35 @@ fn mascot(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.mascot",
         None,
-        t!("Mascota", "Mascot"),
+        t!("Mascota", "Mascot", "마스코트"),
         Some(t!(
             "Sale en el notch cuando no usa el PC",
-            "Appears on the notch when you're away from the PC"
+            "Appears on the notch when you're away from the PC",
+            "PC를 쓰지 않을 때 노치에 나타나요"
         )),
         &mut s.mascot,
     );
-    let slot = row(ui, rows[1], None, t!("Sale tras", "Appears after"), None, SEGMENTED_W, ctl.c());
+    let slot = row(
+        ui,
+        rows[1],
+        None,
+        t!("Sale tras", "Appears after", "표시 대기 시간"),
+        None,
+        SEGMENTED_W,
+        ctl.c(),
+    );
     let at = MASCOT_AFTER_OPTIONS.iter().position(|v| *v == s.mascot_after_s).unwrap_or(2);
     if let Some(i) = segmented(
         ui,
         ctl,
         wid("set.mascot.after"),
         slot,
-        &["30 s", "1 min", t!("1,5 min", "1.5 min"), "3 min"],
+        &[
+            t!("30 s", "30 s", "30초"),
+            t!("1 min", "1 min", "1분"),
+            t!("1,5 min", "1.5 min", "1.5분"),
+            t!("3 min", "3 min", "3분"),
+        ],
         at,
     ) {
         s.mascot_after_s = MASCOT_AFTER_OPTIONS[i];
@@ -878,7 +989,8 @@ fn mascot(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         t!(
             "No sale con música sonando, en pantalla completa ni en minimalista.",
-            "It doesn't appear while music is playing, in full screen or in minimal mode."
+            "It doesn't appear while music is playing, in full screen or in minimal mode.",
+            "음악이 재생 중이거나 전체 화면, 미니멀 모드일 때는 나타나지 않아요."
         ),
     );
 }
@@ -891,8 +1003,12 @@ fn music(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.lyrics",
         None,
-        t!("Letras", "Lyrics"),
-        Some(t!("Letras sincronizadas en la página Música", "Synced lyrics on the Music page")),
+        t!("Letras", "Lyrics", "가사"),
+        Some(t!(
+            "Letras sincronizadas en la página Música",
+            "Synced lyrics on the Music page",
+            "음악 페이지에서 동기화 가사 표시"
+        )),
         &mut s.lyrics_online,
     );
     p.note(
@@ -900,7 +1016,8 @@ fn music(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         t!(
             "Lo único que Notchi envía por Internet: el título, el artista, el álbum y la duración de la canción, a LRCLIB.",
-            "The only thing Notchi sends over the internet: the song's title, artist, album and length, to LRCLIB."
+            "The only thing Notchi sends over the internet: the song's title, artist, album and length, to LRCLIB.",
+            "Notchi가 인터넷으로 보내는 유일한 정보예요. 곡의 제목, 아티스트, 앨범, 길이를 LRCLIB에 전송해요."
         ),
     );
     // Sin la página ni el ecualizador nadie mira lo que suena: la miniatura no
@@ -913,7 +1030,11 @@ fn music(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.equalizer",
         None,
-        t!("Ecualizador en el notch cerrado", "Equalizer on the closed notch"),
+        t!(
+            "Ecualizador en el notch cerrado",
+            "Equalizer on the closed notch",
+            "닫힌 노치에 이퀄라이저 표시"
+        ),
         None,
         &mut s.equalizer,
     );
@@ -924,7 +1045,11 @@ fn music(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
             rows[1],
             "set.video_thumb",
             None,
-            t!("Miniatura del vídeo en el notch cerrado", "Video thumbnail on the closed notch"),
+            t!(
+                "Miniatura del vídeo en el notch cerrado",
+                "Video thumbnail on the closed notch",
+                "닫힌 노치에 동영상 썸네일 표시"
+            ),
             None,
             &mut s.video_thumb,
         );
@@ -940,13 +1065,17 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ui,
         rows[0],
         None,
-        t!("Preajuste", "Preset"),
-        Some(t!("Rellena todo de golpe", "Sets everything at once")),
+        t!("Preajuste", "Preset", "프리셋"),
+        Some(t!(
+            "Rellena todo de golpe",
+            "Sets everything at once",
+            "모든 설정을 한 번에 적용해요"
+        )),
         SEGMENTED_W,
         ctl.c(),
     );
     let mut labels: Vec<&str> = Preset::ALL.iter().map(|p| p.label()).collect();
-    labels.push(t!("Personalizado", "Custom"));
+    labels.push(t!("Personalizado", "Custom", "사용자 지정"));
     let at = Preset::of(pm).map_or(Preset::ALL.len(), |p| Preset::ALL.iter().position(|x| *x == p).unwrap_or(0));
     if let Some(i) = dropdown(ui, ctl, wid("set.pomo.preset"), slot, &labels, at) {
         if let Some(preset) = Preset::ALL.get(i) {
@@ -961,21 +1090,21 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         (
             rows[0],
             "set.pomo.name.focus",
-            t!("Nombre de la concentración", "Focus name"),
+            t!("Nombre de la concentración", "Focus name", "집중 이름"),
             &mut pm.focus_name,
             Phase::Focus,
         ),
         (
             rows[1],
             "set.pomo.name.short",
-            t!("Nombre del descanso", "Break name"),
+            t!("Nombre del descanso", "Break name", "휴식 이름"),
             &mut pm.short_name,
             Phase::ShortBreak,
         ),
         (
             rows[2],
             "set.pomo.name.long",
-            t!("Nombre del descanso largo", "Long break name"),
+            t!("Nombre del descanso largo", "Long break name", "긴 휴식 이름"),
             &mut pm.long_name,
             Phase::LongBreak,
         ),
@@ -986,26 +1115,26 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     }
 
     let rows = p.card(ui, ctl, &[RowKind::Plain; 4]);
-    let l = format!("{} min", pm.focus_min);
+    let l = notchi_core::tf!("{} min", "{} min", "{}분", pm.focus_min);
     let title = phase_name(pm, Phase::Focus).to_string();
     stepper_row(ui, ctl, rows[0], "set.pomo.focus", &title, &mut pm.focus_min, (1, 120, 5), &l);
-    let l = format!("{} min", pm.short_min);
+    let l = notchi_core::tf!("{} min", "{} min", "{}분", pm.short_min);
     let title = phase_name(pm, Phase::ShortBreak).to_string();
     stepper_row(ui, ctl, rows[1], "set.pomo.short", &title, &mut pm.short_min, (1, 60, 1), &l);
-    let l = format!("{} min", pm.long_min);
+    let l = notchi_core::tf!("{} min", "{} min", "{}분", pm.long_min);
     let title = phase_name(pm, Phase::LongBreak).to_string();
     stepper_row(ui, ctl, rows[2], "set.pomo.long", &title, &mut pm.long_min, (1, 60, 5), &l);
     let l = match pm.long_every {
-        0 => t!("Nunca", "Never").to_string(),
-        1 => t!("Cada vez", "Every time").to_string(),
-        n => notchi_core::tf!("Cada {n}", "Every {n}"),
+        0 => t!("Nunca", "Never", "안 함").to_string(),
+        1 => t!("Cada vez", "Every time", "매번").to_string(),
+        n => notchi_core::tf!("Cada {n}", "Every {n}", "{n}회마다"),
     };
     stepper_row(
         ui,
         ctl,
         rows[3],
         "set.pomo.every",
-        t!("Descanso largo", "Long break"),
+        t!("Descanso largo", "Long break", "긴 휴식"),
         &mut pm.long_every,
         (0, 8, 1),
         &l,
@@ -1018,7 +1147,7 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.pomo.auto",
         None,
-        t!("Los descansos empiezan solos", "Breaks start on their own"),
+        t!("Los descansos empiezan solos", "Breaks start on their own", "휴식 자동 시작"),
         None,
         &mut pm.auto_breaks,
     );
@@ -1028,7 +1157,7 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.pomo.autofocus",
         None,
-        t!("La concentración empieza sola", "Focus starts on its own"),
+        t!("La concentración empieza sola", "Focus starts on its own", "집중 자동 시작"),
         None,
         &mut pm.auto_focus,
     );
@@ -1038,10 +1167,11 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[2],
         "set.pomo.launch",
         None,
-        t!("Empezar al iniciar Notchi", "Start when Notchi opens"),
+        t!("Empezar al iniciar Notchi", "Start when Notchi opens", "Notchi 실행 시 시작"),
         Some(t!(
             "Notchi arranca con Windows: empieza en cuanto se siente",
-            "Notchi starts with Windows, so focus begins as soon as you sit down"
+            "Notchi starts with Windows, so focus begins as soon as you sit down",
+            "Notchi가 Windows와 함께 시작하므로 자리에 앉자마자 집중이 시작돼요"
         )),
         &mut pm.start_on_launch,
     );
@@ -1053,11 +1183,24 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.pomo.open",
         None,
-        t!("Abrir el notch al acabar cada fase", "Open the notch when each phase ends"),
+        t!(
+            "Abrir el notch al acabar cada fase",
+            "Open the notch when each phase ends",
+            "단계가 끝날 때 노치 열기"
+        ),
         None,
         &mut pm.open_on_end,
     );
-    switch_row(ui, ctl, rows[1], "set.pomo.sound", None, t!("Sonido", "Sound"), None, &mut pm.sound);
+    switch_row(
+        ui,
+        ctl,
+        rows[1],
+        "set.pomo.sound",
+        None,
+        t!("Sonido", "Sound", "소리"),
+        None,
+        &mut pm.sound,
+    );
 }
 
 /// Los colores de un campo de texto en Ajustes, con su tema (D126).
@@ -1084,7 +1227,7 @@ fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         rows[0],
         "set.water.goal",
-        t!("Objetivo diario", "Daily goal"),
+        t!("Objetivo diario", "Daily goal", "일일 목표"),
         &mut w.goal_ml,
         (250, 5000, 250),
         &l,
@@ -1095,7 +1238,7 @@ fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         rows[1],
         "set.water.sip",
-        t!("Tamaño del trago", "Sip size"),
+        t!("Tamaño del trago", "Sip size", "한 번 마시는 양"),
         &mut w.sip_ml,
         (50, 1000, 50),
         &l,
@@ -1107,7 +1250,7 @@ fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.water.reminders",
         None,
-        t!("Recordatorios", "Reminders"),
+        t!("Recordatorios", "Reminders", "알림"),
         None,
         &mut w.reminders,
     );
@@ -1120,7 +1263,7 @@ fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         rows[1],
         "set.water.from",
-        t!("Desde", "From"),
+        t!("Desde", "From", "시작"),
         &mut from,
         (from_range.0, from_range.1, 1),
         &l,
@@ -1133,19 +1276,19 @@ fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         rows[2],
         "set.water.to",
-        t!("Hasta", "Until"),
+        t!("Hasta", "Until", "종료"),
         &mut to,
         (to_range.0, to_range.1, 1),
         &l,
     );
     w.to_hour = to as u8;
-    let l = format!("{} min", w.every_min);
+    let l = notchi_core::tf!("{} min", "{} min", "{}분", w.every_min);
     stepper_row(
         ui,
         ctl,
         rows[3],
         "set.water.every",
-        t!("Cada", "Every"),
+        t!("Cada", "Every", "간격"),
         &mut w.every_min,
         (15, 240, 15),
         &l,
@@ -1161,20 +1304,21 @@ fn todo(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.todo.alerts",
         None,
-        t!("Avisos de «Es la hora»", "\"It's time\" alerts"),
+        t!("Avisos de «Es la hora»", "\"It's time\" alerts", "\"시간이 됐어요\" 알림"),
         Some(t!(
             "Un aviso cuando llega la hora de una tarea",
-            "An alert when a task's time comes"
+            "An alert when a task's time comes",
+            "할 일 시간이 되면 알림을 띄워요"
         )),
         &mut t.alerts,
     );
-    let l = format!("{} min", t.snooze_min);
+    let l = notchi_core::tf!("{} min", "{} min", "{}분", t.snooze_min);
     stepper_row(
         ui,
         ctl,
         rows[1],
         "set.todo.snooze",
-        t!("Posponer", "Snooze"),
+        t!("Posponer", "Snooze", "미루기"),
         &mut t.snooze_min,
         (1, 60, 5),
         &l,
@@ -1184,18 +1328,34 @@ fn todo(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
 fn about(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel) {
     let c = ctl.c();
     let rows = p.card(ui, ctl, &[RowKind::Plain; 4]);
-    let slot = row(ui, rows[0], None, t!("Versión", "Version"), None, LINK_W, c);
+    let slot = row(ui, rows[0], None, t!("Versión", "Version", "버전"), None, LINK_W, c);
     value_text(ui, slot, env!("CARGO_PKG_VERSION"), c);
-    let slot = row(ui, rows[1], None, t!("Carpeta de datos", "Data folder"), None, LINK_W, c);
-    if link_button(ui, ctl, wid("set.about.data"), slot, t!("Abrir", "Open")) {
+    let slot = row(
+        ui,
+        rows[1],
+        None,
+        t!("Carpeta de datos", "Data folder", "데이터 폴더"),
+        None,
+        LINK_W,
+        c,
+    );
+    if link_button(ui, ctl, wid("set.about.data"), slot, t!("Abrir", "Open", "열기")) {
         crate::shell::open(&crate::paths::data_dir().to_string_lossy());
     }
-    let slot = row(ui, rows[2], None, t!("Carpeta de registros", "Logs folder"), None, LINK_W, c);
-    if link_button(ui, ctl, wid("set.about.log"), slot, t!("Abrir", "Open")) {
+    let slot = row(
+        ui,
+        rows[2],
+        None,
+        t!("Carpeta de registros", "Logs folder", "로그 폴더"),
+        None,
+        LINK_W,
+        c,
+    );
+    if link_button(ui, ctl, wid("set.about.log"), slot, t!("Abrir", "Open", "열기")) {
         crate::shell::open(&crate::paths::cache_dir().to_string_lossy());
     }
-    let slot = row(ui, rows[3], None, t!("Licencias", "Licenses"), None, LINK_W, c);
-    if link_button(ui, ctl, wid("set.about.licenses"), slot, t!("Abrir", "Open")) {
+    let slot = row(ui, rows[3], None, t!("Licencias", "Licenses", "라이선스"), None, LINK_W, c);
+    if link_button(ui, ctl, wid("set.about.licenses"), slot, t!("Abrir", "Open", "열기")) {
         if let Some(path) = license_file() {
             crate::shell::open(&path.to_string_lossy());
         }

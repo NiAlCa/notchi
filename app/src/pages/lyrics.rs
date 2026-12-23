@@ -15,9 +15,9 @@ use notchi_core::lyrics_layout::{content_height, offsets, rows, synced_view};
 use notchi_core::timeline::LyricClock;
 
 // Textos de la interfaz (en español, D111).
-const LOOKING: Text = Text::new("Buscando la letra\u{2026}", "Looking for lyrics\u{2026}");
-const NO_LYRICS: Text = Text::new("No hay letra para esta canción", "No lyrics for this song");
-const INSTRUMENTAL: Text = Text::new("Instrumental", "Instrumental");
+const LOOKING: Text = Text::new("Buscando la letra\u{2026}", "Looking for lyrics\u{2026}", "가사를 찾는 중\u{2026}");
+const NO_LYRICS: Text = Text::new("No hay letra para esta canción", "No lyrics for this song", "이 곡의 가사가 없어요");
+const INSTRUMENTAL: Text = Text::new("Instrumental", "Instrumental", "연주곡");
 
 /// Tamaño de la letra sincronizada y de la plana, y hueco entre líneas.
 const SYNCED_SIZE: f32 = 16.0;

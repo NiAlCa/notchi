@@ -13,18 +13,19 @@ use notchi_core::shelf::{drop_label, fmt_size, path_name, DropVerdict, ItemKind,
 use notchi_core::shelf_layout::{card_rect, close_rect, max_scroll, scroll_by, thumb_rect, visible_range, STRIP, TOP_ROW, VISIBLE};
 
 // Textos de la interfaz.
-const ONE_ITEM: Text = Text::new("1 elemento", "1 item");
-const ITEMS: Text = Text::new("elementos", "items");
-const SELECT: Text = Text::new("Elegir", "Select");
-const CLEAR: Text = Text::new("Quitar todo", "Remove all");
-const SURE: Text = Text::new("¿Seguro?", "Sure?");
-const SELECTED: Text = Text::new("elegidos", "selected");
-const SELECTED_ONE: Text = Text::new("elegido", "selected");
-const REMOVE: Text = Text::new("Quitar", "Remove");
-const DONE: Text = Text::new("Hecho", "Done");
-const FOLDER: Text = Text::new("Carpeta", "Folder");
-const MISSING: Text = Text::new("No está", "Missing");
-const EMPTY: Text = Text::new("Suelte aquí archivos o carpetas", "Drop files or folders here");
+const ONE_ITEM: Text = Text::new("1 elemento", "1 item", "1개 항목");
+const SELECT: Text = Text::new("Elegir", "Select", "선택");
+const CLEAR: Text = Text::new("Quitar todo", "Remove all", "모두 제거");
+const SURE: Text = Text::new("¿Seguro?", "Sure?", "정말요?");
+const REMOVE: Text = Text::new("Quitar", "Remove", "제거");
+const DONE: Text = Text::new("Hecho", "Done", "완료");
+const FOLDER: Text = Text::new("Carpeta", "Folder", "폴더");
+const MISSING: Text = Text::new("No está", "Missing", "없음");
+const EMPTY: Text = Text::new(
+    "Suelte aquí archivos o carpetas",
+    "Drop files or folders here",
+    "파일이나 폴더를 여기에 놓으세요",
+);
 
 /// Lo que hay que mover el puntero con una tarjeta pulsada para empezar a
 /// sacarla (como al arrastrar una tarea en el planificador, D74).
@@ -315,7 +316,7 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
         }
         None if sel_on => (selected_label(st.ui.shelf.selection.ids().len()), ACCENT),
         None if n == 1 => (ONE_ITEM.to_string(), palette::TEXT_DIM),
-        None => (format!("{n} {ITEMS}"), palette::TEXT_DIM),
+        None => (notchi_core::tf!("{n} elementos", "{n} items", "{n}개 항목"), palette::TEXT_DIM),
     };
     ui.c.text(&label, label_r, &TextStyle::new(ROW_SIZE).color(color));
 
@@ -347,9 +348,9 @@ fn draw_drop_zone(ui: &mut Ui, zone: Rect, v: DropVerdict) {
 /// Cuántas tarjetas hay elegidas: "1 elegido", "3 elegidos".
 fn selected_label(n: usize) -> String {
     if n == 1 {
-        format!("1 {SELECTED_ONE}")
+        notchi_core::t!("1 elegido", "1 selected", "1개 선택됨").to_string()
     } else {
-        format!("{n} {SELECTED}")
+        notchi_core::tf!("{n} elegidos", "{n} selected", "{n}개 선택됨")
     }
 }
 
@@ -361,6 +362,9 @@ mod tests {
     fn one_selected_is_singular() {
         assert_eq!(selected_label(1), "1 elegido");
         assert_eq!(selected_label(3), "3 elegidos");
+        let _ko = notchi_core::i18n::scoped(notchi_core::i18n::Lang::Ko);
+        assert_eq!(selected_label(1), "1개 선택됨");
+        assert_eq!(selected_label(3), "3개 선택됨");
     }
 
     #[test]

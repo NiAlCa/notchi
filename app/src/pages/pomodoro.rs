@@ -11,12 +11,7 @@ use crate::state::AppState;
 use crate::ui::{wid, PillStyle, Ui};
 use notchi_core::datetime::fmt_countdown;
 use notchi_core::geom::{palette, Color, Point, Rect};
-use notchi_core::i18n::Text;
 use notchi_core::pomodoro::Phase;
-
-// Textos de la interfaz (en español, D111); los nombres de las fases salen
-// de los ajustes (`Pomodoro::name`, D126).
-const OF: Text = Text::new("de", "of");
 
 /// Anillo: centro, radio y grosor.
 const RING_C: (f32, f32) = (90.0, 68.0);
@@ -66,7 +61,7 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
     // en qué concentración del ciclo va.
     let name = p.name(p.phase);
     let label = match (p.phase, p.cycle_position()) {
-        (Phase::Focus, Some((i, n))) => format!("{name} · {i} {OF} {n}"),
+        (Phase::Focus, Some((i, n))) => notchi_core::tf!("{name} · {i} de {n}", "{name} · {i} of {n}", "{name} · {i}/{n}"),
         _ => name.to_string(),
     };
     ui.c.text(&label, at(LABEL), &TextStyle::new(LABEL_SIZE).color(palette::TEXT_DIM));

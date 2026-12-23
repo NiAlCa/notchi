@@ -79,13 +79,13 @@ impl PageKind {
     #[allow(dead_code)] // sin uso desde que el Shelf sustituyó al último marcador; lo usará la ventana de ajustes
     pub fn title(self) -> &'static str {
         match self {
-            PageKind::Music => notchi_core::t!("Música y vídeo", "Music & video"),
-            PageKind::Pomodoro => notchi_core::t!("Pomodoro", "Pomodoro"),
-            PageKind::Water => notchi_core::t!("Agua", "Water"),
-            PageKind::Shelf => notchi_core::t!("Estante", "Shelf"),
-            PageKind::Todo => notchi_core::t!("Tareas", "Tasks"),
-            PageKind::Devices => notchi_core::t!("Dispositivos", "Devices"),
-            PageKind::Clipboard => notchi_core::t!("Portapapeles", "Clipboard"),
+            PageKind::Music => notchi_core::t!("Música y vídeo", "Music & video", "음악 및 동영상"),
+            PageKind::Pomodoro => notchi_core::t!("Pomodoro", "Pomodoro", "포모도로"),
+            PageKind::Water => notchi_core::t!("Agua", "Water", "물"),
+            PageKind::Shelf => notchi_core::t!("Estante", "Shelf", "선반"),
+            PageKind::Todo => notchi_core::t!("Tareas", "Tasks", "할 일"),
+            PageKind::Devices => notchi_core::t!("Dispositivos", "Devices", "장치"),
+            PageKind::Clipboard => notchi_core::t!("Portapapeles", "Clipboard", "클립보드"),
         }
     }
 
@@ -225,6 +225,13 @@ mod tests {
         let _en = notchi_core::i18n::scoped(notchi_core::i18n::Lang::En);
         let t: Vec<&str> = PageKind::ALL.iter().map(|p| p.title()).collect();
         assert_eq!(t, ["Music & video", "Pomodoro", "Water", "Shelf", "Tasks", "Devices", "Clipboard"]);
+    }
+
+    #[test]
+    fn page_titles_in_korean() {
+        let _ko = notchi_core::i18n::scoped(notchi_core::i18n::Lang::Ko);
+        let t: Vec<&str> = PageKind::ALL.iter().map(|p| p.title()).collect();
+        assert_eq!(t, ["음악 및 동영상", "포모도로", "물", "선반", "할 일", "장치", "클립보드"]);
     }
 
     #[test]

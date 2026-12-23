@@ -10,12 +10,17 @@ use notchi_core::devices::Device;
 use notchi_core::geom::{palette, Color, Point, Rect};
 use notchi_core::i18n::Text;
 
-const EMPTY: Text = Text::new("No hay dispositivos con batería conectados", "No devices with a battery connected");
+const EMPTY: Text = Text::new(
+    "No hay dispositivos con batería conectados",
+    "No devices with a battery connected",
+    "배터리가 있는 연결된 장치가 없어요",
+);
 const OFF: Text = Text::new(
     "Active la lectura de la batería en Configuración > Dispositivos",
     "Turn on battery reading in Settings > Devices",
+    "설정 > 장치에서 배터리 읽기를 켜세요",
 );
-const CHARGING: Text = Text::new("cargando", "charging");
+const CHARGING: Text = Text::new("cargando", "charging", "충전 중");
 
 /// Primera fila (y del centro), alto de fila y filas por columna.
 const ROW_Y: f32 = 52.0;
@@ -26,17 +31,17 @@ const LEFT: f32 = 30.0;
 const RIGHT: f32 = 22.0;
 
 /// "visto hace un momento", "visto hace 12 min" o "visto hace 2 h"
-/// ("seen just now", "seen 12 min ago", "seen 2 h ago").
+/// ("seen just now", "seen 12 min ago", "seen 2 h ago"; "방금 전", "12분 전", "2시간 전").
 pub fn ago_text(seen_s: f64, now_s: f64) -> String {
     let s = (now_s - seen_s).max(0.0);
     if s < 60.0 {
-        notchi_core::t!("visto hace un momento", "seen just now").into()
+        notchi_core::t!("visto hace un momento", "seen just now", "방금 전").into()
     } else if s < 3600.0 {
         let m = (s / 60.0) as u64;
-        notchi_core::tf!("visto hace {m} min", "seen {m} min ago")
+        notchi_core::tf!("visto hace {m} min", "seen {m} min ago", "{m}분 전")
     } else {
         let h = (s / 3600.0) as u64;
-        notchi_core::tf!("visto hace {h} h", "seen {h} h ago")
+        notchi_core::tf!("visto hace {h} h", "seen {h} h ago", "{h}시간 전")
     }
 }
 
@@ -131,5 +136,9 @@ mod tests {
         assert_eq!(ago_text(100.0, 130.0), "visto hace un momento");
         assert_eq!(ago_text(0.0, 720.0), "visto hace 12 min");
         assert_eq!(ago_text(0.0, 7200.0), "visto hace 2 h");
+        let _ko = notchi_core::i18n::scoped(notchi_core::i18n::Lang::Ko);
+        assert_eq!(ago_text(100.0, 130.0), "방금 전");
+        assert_eq!(ago_text(0.0, 720.0), "12분 전");
+        assert_eq!(ago_text(0.0, 7200.0), "2시간 전");
     }
 }

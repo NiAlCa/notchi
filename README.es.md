@@ -13,7 +13,7 @@ Su música, sus tiempos, sus tareas, sus archivos y sus baterías, a un vistazo 
 <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-lightgrey" alt="Licencia MIT"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <b>Español</b></p>
+<p align="center"><a href="README.md">English</a> · <b>Español</b> · <a href="README.ko.md">한국어</a></p>
 
 <p align="center"><img src=".github/readme/notchi-es.webp" width="780" alt="El notch se abre desde el reloj, pasa por la música, el Pomodoro, el agua, el estante y las tareas, se cierra y avisa de que se conectaron los auriculares"></p>
 

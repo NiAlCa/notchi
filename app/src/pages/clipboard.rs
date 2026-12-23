@@ -13,12 +13,10 @@ use notchi_core::geom::{palette, Color, Rect};
 use notchi_core::i18n::Text;
 
 // Textos de la interfaz.
-const EMPTY: Text = Text::new("Todavía no se ha copiado nada", "Nothing copied yet");
-const ONE: Text = Text::new("1 copiado", "1 copied");
-const MANY: Text = Text::new("copiados", "copied");
-const COPIED: Text = Text::new("Copiado", "Copied");
-const CLEAR: Text = Text::new("Borrar todo", "Clear all");
-const SURE: Text = Text::new("¿Seguro?", "Sure?");
+const EMPTY: Text = Text::new("Todavía no se ha copiado nada", "Nothing copied yet", "아직 복사한 항목이 없어요");
+const COPIED: Text = Text::new("Copiado", "Copied", "복사됨");
+const CLEAR: Text = Text::new("Borrar todo", "Clear all", "모두 지우기");
+const SURE: Text = Text::new("¿Seguro?", "Sure?", "정말요?");
 
 /// La fila de arriba y la lista, relativas al cuerpo (las del Shelf).
 const TOP_ROW: Rect = Rect::new(40.0, 36.0, 340.0, 18.0);
@@ -62,9 +60,9 @@ fn scrolled(scroll: usize, wheel: f32, n: usize) -> usize {
 /// Lo que dice la fila de arriba sin nada más que contar.
 fn count_label(n: usize) -> String {
     if n == 1 {
-        ONE.to_string()
+        notchi_core::t!("1 copiado", "1 copied", "1개 복사됨").to_string()
     } else {
-        format!("{n} {MANY}")
+        notchi_core::tf!("{n} copiados", "{n} copied", "{n}개 복사됨")
     }
 }
 
@@ -201,5 +199,8 @@ mod tests {
     fn the_count_is_singular_for_one() {
         assert_eq!(count_label(1), "1 copiado");
         assert_eq!(count_label(4), "4 copiados");
+        let _ko = notchi_core::i18n::scoped(notchi_core::i18n::Lang::Ko);
+        assert_eq!(count_label(1), "1개 복사됨");
+        assert_eq!(count_label(4), "4개 복사됨");
     }
 }

@@ -213,15 +213,15 @@ impl ClipHistory {
 }
 
 /// Cuánto hace que se copió, para la columna de la derecha: "ahora", "5 min",
-/// "2 h", "ayer", "3 d" ("now" y "yesterday" en inglés).
+/// "2 h", "ayer", "3 d" ("now"/"yesterday" en inglés, "방금"/"5분"/"2시간"/"어제"/"3일" en coreano).
 pub fn age_label(now: i64, at: i64) -> String {
     let secs = (now - at).max(0);
     match secs {
-        s if s < 60 => crate::t!("ahora", "now").to_string(),
-        s if s < 3600 => format!("{} min", s / 60),
-        s if s < 86_400 => format!("{} h", s / 3600),
-        s if s < 2 * 86_400 => crate::t!("ayer", "yesterday").to_string(),
-        s => format!("{} d", s / 86_400),
+        s if s < 60 => crate::t!("ahora", "now", "방금").to_string(),
+        s if s < 3600 => crate::tf!("{} min", "{} min", "{}분", s / 60),
+        s if s < 86_400 => crate::tf!("{} h", "{} h", "{}시간", s / 3600),
+        s if s < 2 * 86_400 => crate::t!("ayer", "yesterday", "어제").to_string(),
+        s => crate::tf!("{} d", "{} d", "{}일", s / 86_400),
     }
 }
 
@@ -373,9 +373,17 @@ mod tests {
     }
 
     #[test]
-    fn ages_in_english() {
-        let _en = crate::i18n::scoped(crate::i18n::Lang::En);
-        assert_eq!(age_label(100, 90), "now");
-        assert_eq!(age_label(1_000_000, 1_000_000 - 90_000), "yesterday");
+    fn ages_in_english_and_korean() {
+        {
+            let _en = crate::i18n::scoped(crate::i18n::Lang::En);
+            assert_eq!(age_label(100, 90), "now");
+            assert_eq!(age_label(1_000_000, 1_000_000 - 90_000), "yesterday");
+        }
+        let _ko = crate::i18n::scoped(crate::i18n::Lang::Ko);
+        assert_eq!(age_label(100, 90), "방금");
+        assert_eq!(age_label(1000, 1000 - 5 * 60), "5분");
+        assert_eq!(age_label(10_000, 10_000 - 2 * 3600), "2시간");
+        assert_eq!(age_label(1_000_000, 1_000_000 - 90_000), "어제");
+        assert_eq!(age_label(1_000_000, 1_000_000 - 3 * 86_400), "3일");
     }
 }

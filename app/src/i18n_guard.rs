@@ -132,8 +132,9 @@ fn bare_literals(src: &str) -> Vec<(usize, String)> {
     out
 }
 
-fn looks_spanish(s: &str) -> bool {
-    s.chars().any(|c| "áéíóúñÁÉÍÓÚÑ¿¡".contains(c))
+fn looks_untranslated(s: &str) -> bool {
+    s.chars()
+        .any(|c| "áéíóúñÁÉÍÓÚÑ¿¡".contains(c) || ('\u{AC00}'..='\u{D7A3}').contains(&c))
 }
 
 #[test]
@@ -150,21 +151,17 @@ fn every_spanish_text_has_its_english() {
         let src = std::fs::read_to_string(f).unwrap();
         for (line, s) in bare_literals(without_tests(&src)) {
             let allowed = ALLOWED.iter().any(|(file, word)| rel == *file && s == *word);
-            if looks_spanish(&s) && !allowed {
+            if looks_untranslated(&s) && !allowed {
                 bad.push(format!("{rel}:{line}: \"{s}\""));
             }
         }
     }
-    assert!(
-        bad.is_empty(),
-        "textos sin su inglés (use t!, tf! o Text::new):\n{}",
-        bad.join("\n")
-    );
+    assert!(bad.is_empty(), "textos sin traducir (use t!, tf! o Text::new):\n{}", bad.join("\n"));
 }
 
 #[test]
 fn the_guard_sees_through_comments_and_calls() {
-    let src = "// \"comentario\"\nlet a = t!(\"Sí\", \"Yes\");\nlet b = Text::new(\n    \"Atrás\",\n    \"Back\",\n);\nlet c = tf!(\"{n} más\", \"{n} more\", n = f(1));\nlet d = \"sólo\";\nlet e = '(';\nlet f = \"ok\";";
-    let found: Vec<(usize, String)> = bare_literals(src).into_iter().filter(|(_, s)| looks_spanish(s)).collect();
-    assert_eq!(found, vec![(8, "sólo".to_string())]);
+    let src = "// \"comentario\"\nlet a = t!(\"Sí\", \"Yes\", \"예\");\nlet b = Text::new(\n    \"Atrás\",\n    \"Back\",\n    \"뒤로\",\n);\nlet c = tf!(\"{n} más\", \"{n} more\", \"{n}개 더\", n = f(1));\nlet d = \"sólo\";\nlet e = '(';\nlet f = \"ok\";\nlet g = \"한글\";";
+    let found: Vec<(usize, String)> = bare_literals(src).into_iter().filter(|(_, s)| looks_untranslated(s)).collect();
+    assert_eq!(found, vec![(9, "sólo".to_string()), (12, "한글".to_string())]);
 }

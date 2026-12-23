@@ -44,7 +44,7 @@ const DWMWA_DARK: DWMWINDOWATTRIBUTE = DWMWINDOWATTRIBUTE(20);
 /// No lo exporta windows-rs 0.58.
 const WM_MOUSELEAVE: u32 = 0x02A3;
 
-const TITLE: Text = Text::new("Configuración", "Settings");
+const TITLE: Text = Text::new("Configuración", "Settings", "설정");
 
 /// Las secciones de la columna izquierda (spec de ajustes, 5.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,18 +82,18 @@ impl Section {
 
     pub fn title(self) -> &'static str {
         match self {
-            Section::General => "General",
-            Section::Display => t!("Pantalla", "Display"),
-            Section::Appearance => t!("Apariencia", "Appearance"),
-            Section::Pages => t!("Páginas", "Pages"),
-            Section::Notices => t!("Avisos y HUD", "Notifications and HUD"),
-            Section::Devices => t!("Dispositivos", "Devices"),
-            Section::Mascot => t!("Mascota", "Mascot"),
-            Section::Music => t!("Música y vídeo", "Music & video"),
-            Section::Pomodoro => "Pomodoro",
-            Section::Water => t!("Agua", "Water"),
-            Section::Todo => t!("Tareas", "Tasks"),
-            Section::About => t!("Acerca de", "About"),
+            Section::General => t!("General", "General", "일반"),
+            Section::Display => t!("Pantalla", "Display", "디스플레이"),
+            Section::Appearance => t!("Apariencia", "Appearance", "모양"),
+            Section::Pages => t!("Páginas", "Pages", "페이지"),
+            Section::Notices => t!("Avisos y HUD", "Notifications and HUD", "알림 및 HUD"),
+            Section::Devices => t!("Dispositivos", "Devices", "장치"),
+            Section::Mascot => t!("Mascota", "Mascot", "마스코트"),
+            Section::Music => t!("Música y vídeo", "Music & video", "음악 및 동영상"),
+            Section::Pomodoro => t!("Pomodoro", "Pomodoro", "포모도로"),
+            Section::Water => t!("Agua", "Water", "물"),
+            Section::Todo => t!("Tareas", "Tasks", "할 일"),
+            Section::About => t!("Acerca de", "About", "정보"),
         }
     }
 
@@ -763,6 +763,29 @@ mod tests {
                 "Water",
                 "Tasks",
                 "About"
+            ]
+        );
+    }
+
+    #[test]
+    fn sections_in_korean_have_their_own_titles() {
+        let _ko = notchi_core::i18n::scoped(notchi_core::i18n::Lang::Ko);
+        let t: Vec<&str> = Section::ALL.iter().map(|s| s.title()).collect();
+        assert_eq!(
+            t,
+            [
+                "일반",
+                "디스플레이",
+                "모양",
+                "페이지",
+                "알림 및 HUD",
+                "장치",
+                "마스코트",
+                "음악 및 동영상",
+                "포모도로",
+                "물",
+                "할 일",
+                "정보"
             ]
         );
     }

@@ -20,46 +20,54 @@ use notchi_core::todo::{
 };
 
 // Textos de la interfaz (en español, D111).
-const TODAY: Text = Text::new("Hoy", "Today");
-const NO_DATE: Text = Text::new("Sin fecha", "No date");
-const NOTHING_ON_DAY: Text = Text::new("Nada este día", "Nothing on this day");
-const ADD_NO_DATE: Text = Text::new("Añadir sin fecha…", "Add without a date…");
+const TODAY: Text = Text::new("Hoy", "Today", "오늘");
+const NO_DATE: Text = Text::new("Sin fecha", "No date", "날짜 없음");
+const NOTHING_ON_DAY: Text = Text::new("Nada este día", "Nothing on this day", "이 날에는 할 일이 없어요");
+const ADD_NO_DATE: Text = Text::new("Añadir sin fecha…", "Add without a date…", "날짜 없이 추가…");
 const WEEKDAYS: [Text; 7] = [
-    Text::new("L", "M"),
-    Text::new("M", "T"),
-    Text::new("X", "W"),
-    Text::new("J", "T"),
-    Text::new("V", "F"),
-    Text::new("S", "S"),
-    Text::new("D", "S"),
+    Text::new("L", "M", "월"),
+    Text::new("M", "T", "화"),
+    Text::new("X", "W", "수"),
+    Text::new("J", "T", "목"),
+    Text::new("V", "F", "금"),
+    Text::new("S", "S", "토"),
+    Text::new("D", "S", "일"),
 ];
-const BACK: Text = Text::new("Atrás", "Back");
-const DAY: Text = Text::new("Día", "Day");
-const TIME: Text = Text::new("Hora", "Time");
-const NOTE: Text = Text::new("Nota", "Note");
-const TITLE_PLACEHOLDER: Text = Text::new("Título de la tarea", "Task title");
-const NOTE_PLACEHOLDER: Text = Text::new("Añadir una nota…", "Add a note…");
-const HINT: Text = Text::new("Pulse un día del calendario para moverla", "Click a day in the calendar to move it");
-const DELETE: Text = Text::new("Eliminar", "Delete");
-const DONE: Text = Text::new("Hecha", "Done");
+const BACK: Text = Text::new("Atrás", "Back", "뒤로");
+const DAY: Text = Text::new("Día", "Day", "날짜");
+const TIME: Text = Text::new("Hora", "Time", "시간");
+const NOTE: Text = Text::new("Nota", "Note", "메모");
+const TITLE_PLACEHOLDER: Text = Text::new("Título de la tarea", "Task title", "할 일 제목");
+const NOTE_PLACEHOLDER: Text = Text::new("Añadir una nota…", "Add a note…", "메모 추가…");
+const HINT: Text = Text::new(
+    "Pulse un día del calendario para moverla",
+    "Click a day in the calendar to move it",
+    "달력에서 날짜를 클릭해 이동하세요",
+);
+const DELETE: Text = Text::new("Eliminar", "Delete", "삭제");
+const DONE: Text = Text::new("Hecha", "Done", "완료");
 // El botón que cierra el editor de una lista (no marca nada como hecho).
-const LIST_DONE: Text = Text::new("Listo", "Done");
-const REOPEN: Text = Text::new("Reabrir", "Reopen");
+const LIST_DONE: Text = Text::new("Listo", "Done", "완료");
+const REOPEN: Text = Text::new("Reabrir", "Reopen", "다시 열기");
 const NO_TIME: &str = "—";
-const LIST: Text = Text::new("Lista", "List");
-const REPEAT: Text = Text::new("Repetir", "Repeat");
-const NEW_LIST_ITEM: Text = Text::new("Nueva lista…", "New list…");
-const RENAME: Text = Text::new("Renombrar", "Rename");
-const MONTH: Text = Text::new("Mes", "Month");
-const NEXT_7_DAYS: Text = Text::new("Próximos 7 días", "Next 7 days");
-const NOTHING_THIS_WEEK: Text = Text::new("Nada en los próximos 7 días", "Nothing in the next 7 days");
+const LIST: Text = Text::new("Lista", "List", "목록");
+const REPEAT: Text = Text::new("Repetir", "Repeat", "반복");
+const NEW_LIST_ITEM: Text = Text::new("Nueva lista…", "New list…", "새 목록…");
+const RENAME: Text = Text::new("Renombrar", "Rename", "이름 바꾸기");
+const MONTH: Text = Text::new("Mes", "Month", "월간");
+const NEXT_7_DAYS: Text = Text::new("Próximos 7 días", "Next 7 days", "다음 7일");
+const NOTHING_THIS_WEEK: Text = Text::new(
+    "Nada en los próximos 7 días",
+    "Nothing in the next 7 days",
+    "앞으로 7일간 할 일이 없어요",
+);
 /// Opacidad del punto de una ocurrencia futura.
 const GHOST_ALPHA: f32 = 0.45;
 /// Arrastrar: relleno del día de destino y ancho de la fila fantasma.
 const DROP_ALPHA: f32 = 0.25;
 const GHOST_W: f32 = 220.0;
 /// El nombre de una lista nueva.
-const NEW_LIST: Text = Text::new("Nueva lista", "New list");
+const NEW_LIST: Text = Text::new("Nueva lista", "New list", "새 목록");
 
 /// Selectores, menús y editor de lista (D72).
 const CHIP_SIZE: f32 = 12.5;
@@ -211,7 +219,7 @@ fn lists(ui: &mut Ui, st: &mut AppState, l: &PlannerLayout, body: Rect, today: D
         ui.c.text(&NOTHING_ON_DAY, at(l.day_rows), &empty);
     }
     let w = weekday_name(p.selected);
-    let placeholder = notchi_core::tf!("Añadir el {w}…", "Add on {w}…");
+    let placeholder = notchi_core::tf!("Añadir el {w}…", "Add on {w}…", "{w}에 추가…");
     let field = ui.text_field(wid("planner.day.add"), at(l.day_add), &mut p.day_buf, &placeholder, MAX_TITLE);
     // Con 200 abiertas el campo conserva lo escrito (D72).
     if field.submitted && !full {

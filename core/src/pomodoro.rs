@@ -41,9 +41,9 @@ impl Phase {
     /// El nombre de siempre (el de un ajuste vacío).
     pub fn label(self) -> &'static str {
         match self {
-            Phase::Focus => crate::t!("Concentración", "Focus"),
-            Phase::ShortBreak => crate::t!("Descanso", "Break"),
-            Phase::LongBreak => crate::t!("Descanso largo", "Long break"),
+            Phase::Focus => crate::t!("Concentración", "Focus", "집중"),
+            Phase::ShortBreak => crate::t!("Descanso", "Break", "휴식"),
+            Phase::LongBreak => crate::t!("Descanso largo", "Long break", "긴 휴식"),
         }
     }
 
@@ -84,9 +84,9 @@ impl Preset {
 
     pub fn label(self) -> &'static str {
         match self {
-            Preset::Classic => crate::t!("Clásico", "Classic"),
-            Preset::LongBlocks => crate::t!("Bloques largos", "Long blocks"),
-            Preset::ScreenBreak => crate::t!("Pausa de pantalla", "Screen break"),
+            Preset::Classic => crate::t!("Clásico", "Classic", "클래식"),
+            Preset::LongBlocks => crate::t!("Bloques largos", "Long blocks", "긴 집중"),
+            Preset::ScreenBreak => crate::t!("Pausa de pantalla", "Screen break", "화면 휴식"),
         }
     }
 
@@ -101,7 +101,11 @@ impl Preset {
                 0,
                 true,
                 true,
-                [crate::t!("Trabajo", "Work"), crate::t!("Descanse la vista", "Rest your eyes"), ""],
+                [
+                    crate::t!("Trabajo", "Work", "작업"),
+                    crate::t!("Descanse la vista", "Rest your eyes", "눈 휴식"),
+                    "",
+                ],
             ),
         };
         c.focus_min = focus;
@@ -511,13 +515,25 @@ mod tests {
     }
 
     #[test]
-    fn phases_and_presets_in_english() {
-        let _en = crate::i18n::scoped(crate::i18n::Lang::En);
-        assert_eq!(Phase::Focus.label(), "Focus");
-        assert_eq!(Phase::LongBreak.label(), "Long break");
-        assert_eq!(Preset::ScreenBreak.label(), "Screen break");
+    fn phases_and_presets_in_english_and_korean() {
+        {
+            let _en = crate::i18n::scoped(crate::i18n::Lang::En);
+            assert_eq!(Phase::Focus.label(), "Focus");
+            assert_eq!(Phase::LongBreak.label(), "Long break");
+            assert_eq!(Preset::ScreenBreak.label(), "Screen break");
+            let mut c = PomodoroSettings::default();
+            Preset::ScreenBreak.apply(&mut c);
+            assert_eq!((c.focus_name.as_str(), c.short_name.as_str()), ("Work", "Rest your eyes"));
+        }
+        let _ko = crate::i18n::scoped(crate::i18n::Lang::Ko);
+        assert_eq!(Phase::Focus.label(), "집중");
+        assert_eq!(Phase::ShortBreak.label(), "휴식");
+        assert_eq!(Phase::LongBreak.label(), "긴 휴식");
+        assert_eq!(Preset::Classic.label(), "클래식");
+        assert_eq!(Preset::LongBlocks.label(), "긴 집중");
+        assert_eq!(Preset::ScreenBreak.label(), "화면 휴식");
         let mut c = PomodoroSettings::default();
         Preset::ScreenBreak.apply(&mut c);
-        assert_eq!((c.focus_name.as_str(), c.short_name.as_str()), ("Work", "Rest your eyes"));
+        assert_eq!((c.focus_name.as_str(), c.short_name.as_str()), ("작업", "눈 휴식"));
     }
 }

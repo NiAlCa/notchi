@@ -17,7 +17,7 @@ use notchi_core::spring::Spring;
 use notchi_core::timeline::Timeline;
 
 // Textos de la interfaz (en español, D111).
-const NOTHING_PLAYING: Text = Text::new("No suena nada", "Nothing playing");
+const NOTHING_PLAYING: Text = Text::new("No suena nada", "Nothing playing", "재생 중인 항목이 없어요");
 
 /// Los botones de saltar dentro de un vídeo, iguales en los dos idiomas.
 const BACK: &str = "−10";

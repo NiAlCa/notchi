@@ -15,9 +15,9 @@ use notchi_core::todo::{fmt_time, Task};
 use notchi_core::water::{fmt_liters, today_ml};
 
 // Textos del aviso "Es la hora" (en español, D111).
-const TIMES_UP: Text = Text::new("Es la hora", "It's time");
-const SNOOZE: Text = Text::new("Posponer", "Snooze");
-const DONE: Text = Text::new("Hecho", "Done");
+const TIMES_UP: Text = Text::new("Es la hora", "It's time", "시간이 됐어요");
+const SNOOZE: Text = Text::new("Posponer", "Snooze", "미루기");
+const DONE: Text = Text::new("Hecho", "Done", "완료");
 
 /// Qué contenido lleva cada modo: dos modos con la misma clave comparten
 /// contenido (no hay fundido cruzado entre ellos).
@@ -78,10 +78,8 @@ pub fn draw_equalizer(ui: &mut Ui, c: Point, playing: bool, now: f64) {
 }
 
 // Textos del recordatorio de agua (en español, D111).
-const WATER_TITLE: Text = Text::new("Hora de beber agua", "Time to drink some water");
-const DRINK: Text = Text::new("Beber", "Drink");
-const OF: Text = Text::new("de", "of");
-const TODAY: Text = Text::new("hoy", "today");
+const WATER_TITLE: Text = Text::new("Hora de beber agua", "Time to drink some water", "물 마실 시간이에요");
+const DRINK: Text = Text::new("Beber", "Drink", "마시기");
 
 /// El recordatorio de agua (D52) sobre el cuerpo de 310×60 dp: gota, "Time
 /// for some water", lo bebido hoy frente al objetivo y Drink.
@@ -94,11 +92,9 @@ pub fn draw_water_peek(ui: &mut Ui, st: &mut AppState, body: Rect) {
         &TextStyle::new(13.0).weight(Weight::Semibold),
     );
     let goal = st.settings.water.goal_ml;
-    let today = format!(
-        "{} {OF} {} {TODAY}",
-        fmt_liters(today_ml(&st.store.water, &st.local)),
-        fmt_liters(goal)
-    );
+    let drank = fmt_liters(today_ml(&st.store.water, &st.local));
+    let target = fmt_liters(goal);
+    let today = notchi_core::tf!("{drank} de {target} hoy", "{drank} of {target} today", "오늘 {target} 중 {drank}");
     ui.c.text(&today, at(56.0, 32.0, 160.0, 14.0), &TextStyle::new(11.5).color(palette::TEXT_DIM));
     let drink = ui.pill(
         wid("peek.drink"),
@@ -113,14 +109,14 @@ pub fn draw_water_peek(ui: &mut Ui, st: &mut AppState, body: Rect) {
 }
 
 // Textos de los avisos del sistema (en español, D111).
-const CHARGING: Text = Text::new("Cargando", "Charging");
-const ON_BATTERY: Text = Text::new("Con batería", "On battery");
-const CONNECTED: Text = Text::new("Conectado", "Connected");
-const NO_INTERNET: Text = Text::new("Sin Internet", "No internet");
-const CONNECTION_LOST: Text = Text::new("Conexión perdida", "Connection lost");
-const BACK_ONLINE: Text = Text::new("Conectado de nuevo", "Back online");
-const ETHERNET: Text = Text::new("Ethernet", "Ethernet");
-const LOW_BATTERY_TEXT: Text = Text::new("Batería baja", "Low battery");
+const CHARGING: Text = Text::new("Cargando", "Charging", "충전 중");
+const ON_BATTERY: Text = Text::new("Con batería", "On battery", "배터리 사용 중");
+const CONNECTED: Text = Text::new("Conectado", "Connected", "연결됨");
+const NO_INTERNET: Text = Text::new("Sin Internet", "No internet", "인터넷 없음");
+const CONNECTION_LOST: Text = Text::new("Conexión perdida", "Connection lost", "연결 끊김");
+const BACK_ONLINE: Text = Text::new("Conectado de nuevo", "Back online", "다시 연결됨");
+const ETHERNET: Text = Text::new("Ethernet", "Ethernet", "이더넷");
+const LOW_BATTERY_TEXT: Text = Text::new("Batería baja", "Low battery", "배터리 부족");
 
 /// El icono de un tipo de dispositivo.
 pub fn device_icon(kind: notchi_core::devices::DeviceKind) -> Icon {
@@ -214,9 +210,9 @@ pub fn draw_system_peek(ui: &mut Ui, body: Rect, kind: &PeekKind) {
 }
 
 // Textos de los HUDs (en español, D111).
-const MUTE: Text = Text::new("Silencio", "Mute");
-const CAPS_ON: Text = Text::new("Bloq Mayús activado", "Caps Lock on");
-const CAPS_OFF: Text = Text::new("Bloq Mayús desactivado", "Caps Lock off");
+const MUTE: Text = Text::new("Silencio", "Mute", "음소거");
+const CAPS_ON: Text = Text::new("Bloq Mayús activado", "Caps Lock on", "Caps Lock 켜짐");
+const CAPS_OFF: Text = Text::new("Bloq Mayús desactivado", "Caps Lock off", "Caps Lock 꺼짐");
 
 /// El texto principal de un HUD: el nivel, "Mute", Bloq Mayús o el nombre
 /// corto del idioma.
@@ -326,10 +322,10 @@ pub fn draw_task_peek(ui: &mut Ui, st: &mut AppState, body: Rect, id: u64) {
     }
 }
 
-const ASK_TITLE: Text = Text::new("¿Iniciar con Windows?", "Start with Windows?");
-const ASK_SUB: Text = Text::new("Se cambia en Configuración", "Change it in Settings");
-const ASK_NO: Text = Text::new("No", "No");
-const ASK_YES: Text = Text::new("Sí", "Yes");
+const ASK_TITLE: Text = Text::new("¿Iniciar con Windows?", "Start with Windows?", "Windows와 함께 시작할까요?");
+const ASK_SUB: Text = Text::new("Se cambia en Configuración", "Change it in Settings", "설정에서 바꿀 수 있어요");
+const ASK_NO: Text = Text::new("No", "No", "아니요");
+const ASK_YES: Text = Text::new("Sí", "Yes", "예");
 
 /// La pregunta de arranque con Windows (D148), 310×60 como los demás avisos:
 /// el rayo, la pregunta y No y Sí. Nada se escribe en la clave Run hasta que

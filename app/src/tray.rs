@@ -88,20 +88,28 @@ pub fn menu_items(s: &Settings, autostart: Option<bool>) -> Vec<MenuItem> {
     let on = autostart.unwrap_or(s.autostart);
     vec![
         item(
-            notchi_core::t!("Configuración\u{2026}", "Settings\u{2026}"),
+            notchi_core::t!("Configuración\u{2026}", "Settings\u{2026}", "설정\u{2026}"),
             MenuCmd::Settings,
             false,
         ),
         MenuItem::Separator,
         item(
-            notchi_core::t!("Iniciar con Windows", "Start with Windows"),
+            notchi_core::t!("Iniciar con Windows", "Start with Windows", "Windows와 함께 시작"),
             MenuCmd::Autostart(!on),
             on,
         ),
-        item(notchi_core::t!("Mascota", "Mascot"), MenuCmd::Mascot(!s.mascot), s.mascot),
-        item(notchi_core::t!("Minimalista", "Minimal"), MenuCmd::Minimal(!s.minimal), s.minimal),
+        item(
+            notchi_core::t!("Mascota", "Mascot", "마스코트"),
+            MenuCmd::Mascot(!s.mascot),
+            s.mascot,
+        ),
+        item(
+            notchi_core::t!("Minimalista", "Minimal", "미니멀"),
+            MenuCmd::Minimal(!s.minimal),
+            s.minimal,
+        ),
         MenuItem::Separator,
-        item(notchi_core::t!("Salir", "Quit"), MenuCmd::Exit, false),
+        item(notchi_core::t!("Salir", "Quit", "종료"), MenuCmd::Exit, false),
     ]
 }
 
@@ -175,16 +183,22 @@ mod tests {
     }
 
     #[test]
-    fn the_menu_speaks_english_too() {
-        let _en = notchi_core::i18n::scoped(notchi_core::i18n::Lang::En);
-        let labels: Vec<String> = menu_items(&Settings::default(), None)
-            .into_iter()
-            .filter_map(|i| match i {
-                MenuItem::Item { label, .. } => Some(label),
-                MenuItem::Separator => None,
-            })
-            .collect();
-        assert_eq!(labels, ["Settings\u{2026}", "Start with Windows", "Mascot", "Minimal", "Quit"]);
+    fn the_menu_speaks_english_and_korean_too() {
+        let labels = || -> Vec<String> {
+            menu_items(&Settings::default(), None)
+                .into_iter()
+                .filter_map(|i| match i {
+                    MenuItem::Item { label, .. } => Some(label),
+                    MenuItem::Separator => None,
+                })
+                .collect()
+        };
+        {
+            let _en = notchi_core::i18n::scoped(notchi_core::i18n::Lang::En);
+            assert_eq!(labels(), ["Settings\u{2026}", "Start with Windows", "Mascot", "Minimal", "Quit"]);
+        }
+        let _ko = notchi_core::i18n::scoped(notchi_core::i18n::Lang::Ko);
+        assert_eq!(labels(), ["설정\u{2026}", "Windows와 함께 시작", "마스코트", "미니멀", "종료"]);
     }
 
     #[test]

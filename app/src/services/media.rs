@@ -1500,7 +1500,7 @@ fn fallback_app_name(aumid: &str) -> String {
     }
     let name = name.trim().to_string();
     if name.is_empty() {
-        notchi_core::t!("Multimedia", "Media").to_string()
+        notchi_core::t!("Multimedia", "Media", "미디어").to_string()
     } else {
         name
     }
@@ -1573,6 +1573,10 @@ mod tests {
         {
             let _en = notchi_core::i18n::scoped(notchi_core::i18n::Lang::En);
             assert_eq!(fallback_app_name(""), "Media");
+        }
+        {
+            let _ko = notchi_core::i18n::scoped(notchi_core::i18n::Lang::Ko);
+            assert_eq!(fallback_app_name(""), "미디어");
         }
         assert_eq!(fallback_app_name("über.exe"), "Über");
     }
