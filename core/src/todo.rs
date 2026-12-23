@@ -843,7 +843,7 @@ pub fn fmt_time(min: u16) -> String {
 /// La fecha de una atrasada: `"ayer"`, `"lun 26"` en la última semana,
 /// si no `"12 oct"` (con el año si es otro). En inglés, `"yesterday"`,
 /// `"Mon 26"`, `"Oct 12"` y `"Oct 12, 2025"`. En coreano, `"어제"`,
-/// `"26일 (월)"`, `"10월 12일"` y `"2025년 10월 12일"`.
+/// `"26일 (월)"`, `"10월 12일"` y `"2025.10.12"`.
 pub fn fmt_due(date: Date, today: Date) -> String {
     let ago = today.days() - date.days();
     let (d, m) = (date.day, month_short(date.month));
@@ -855,8 +855,8 @@ pub fn fmt_due(date: Date, today: Date) -> String {
     } else if date.year == today.year {
         crate::tf!("{d} {m}", "{m} {d}", "{m} {d}일")
     } else {
-        let y = date.year;
-        crate::tf!("{d} {m} {y}", "{m} {d}, {y}", "{y}년 {m} {d}일")
+        let (y, mn) = (date.year, date.month);
+        crate::tf!("{d} {m} {y}", "{m} {d}, {y}", "{y}.{mn}.{d}")
     }
 }
 
@@ -1952,7 +1952,7 @@ mod tests {
         assert_eq!(fmt_due(day(2026, 10, 27), t), "어제");
         assert_eq!(fmt_due(day(2026, 10, 26), t), "26일 (월)");
         assert_eq!(fmt_due(day(2026, 9, 12), t), "9월 12일");
-        assert_eq!(fmt_due(day(2025, 10, 12), t), "2025년 10월 12일");
+        assert_eq!(fmt_due(day(2025, 10, 12), t), "2025.10.12");
         assert_eq!(fmt_day(t, t), "오늘");
         assert_eq!(fmt_day(day(2026, 10, 29), t), "내일");
         assert_eq!(fmt_day(day(2026, 10, 27), t), "어제");

@@ -16,7 +16,7 @@ use notchi_core::todo::{fmt_due, fmt_time, parse_quick_add, DayEntry, EntrySourc
 // Textos de la interfaz (en español, D111).
 const ADD_PLACEHOLDER: Text = Text::new("Añadir una tarea…", "Add a task…", "할 일 추가…");
 const NOTHING: Text = Text::new("Nada para hoy", "Nothing for today", "오늘은 할 일이 없어요");
-const FULL: Text = Text::new("Lleno", "Full", "가득 참");
+const FULL: Text = Text::new("Lleno", "Full", "최대");
 const PLANNER: Text = Text::new("Calendario", "Calendar", "달력");
 
 /// Contador, campo y filas (dp, relativos al cuerpo de 420×140).

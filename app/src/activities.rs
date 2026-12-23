@@ -322,7 +322,7 @@ pub fn draw_task_peek(ui: &mut Ui, st: &mut AppState, body: Rect, id: u64) {
     }
 }
 
-const ASK_TITLE: Text = Text::new("¿Iniciar con Windows?", "Start with Windows?", "Windows와 함께 시작할까요?");
+const ASK_TITLE: Text = Text::new("¿Iniciar con Windows?", "Start with Windows?", "Windows와 함께 시작?");
 const ASK_SUB: Text = Text::new("Se cambia en Configuración", "Change it in Settings", "설정에서 바꿀 수 있어요");
 const ASK_NO: Text = Text::new("No", "No", "아니요");
 const ASK_YES: Text = Text::new("Sí", "Yes", "예");
