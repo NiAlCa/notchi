@@ -138,6 +138,8 @@ pub enum AppEvent {
         access: notchi_core::notifications::NotifAccess,
         items: Vec<notchi_core::notifications::NotifItem>,
         new: Vec<notchi_core::notifications::NotifItem>,
+        /// Iconos de app recién resueltos, por AppUserModelId (o nombre).
+        icons: Vec<(String, Image)>,
     },
     /// El PC volvió de suspensión.
     Resumed,

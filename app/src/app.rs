@@ -1730,12 +1730,15 @@ impl App {
                 self.net.forget();
                 self.net_news(None);
             }
-            AppEvent::Notifications { access, items, new } => {
+            AppEvent::Notifications { access, items, new, icons } => {
                 self.st.notif_access = access;
                 // La campana del cerrado: una nueva la enciende, salvo que su
                 // página ya se esté viendo; sin ninguna, se apaga.
                 self.st.notif_unread = unread_after(self.st.notif_unread, !new.is_empty(), !items.is_empty(), self.viewing_notifications());
                 self.st.notifications = items;
+                for (key, img) in icons {
+                    self.st.notif_icons.insert(key, img);
+                }
                 if let Some(n) = new.into_iter().next() {
                     self.offer_system(PeekKind::Notification { app: n.app, title: n.title });
                 }
@@ -3713,6 +3716,22 @@ impl App {
                 }
                 Command::OpenNotificationSource(aumid, app) => {
                     crate::shell::open_notification_source(&aumid, &app);
+                }
+                Command::DismissNotification(id) => {
+                    self.st.notifications.retain(|n| n.id != id);
+                    if self.st.notifications.is_empty() {
+                        self.st.notif_unread = false;
+                    }
+                    if let Some(s) = &self.services {
+                        s.notif_dismiss(Some(id));
+                    }
+                }
+                Command::ClearNotifications => {
+                    self.st.notifications.clear();
+                    self.st.notif_unread = false;
+                    if let Some(s) = &self.services {
+                        s.notif_dismiss(None);
+                    }
                 }
                 Command::SetVolume(level) => {
                     let level = level.clamp(0.0, 1.0);

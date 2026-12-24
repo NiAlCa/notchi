@@ -197,6 +197,13 @@ impl Services {
     }
 
     /// Una orden al reproductor activo.
+    /// Quitar una notificación o todas (id None: todas).
+    pub fn notif_dismiss(&self, id: Option<u32>) {
+        if let Some(n) = &self.notifications {
+            n.dismiss(id);
+        }
+    }
+
     pub fn media_cmd(&self, cmd: MediaCmd) {
         if let Some(m) = &self.media {
             m.send(cmd);

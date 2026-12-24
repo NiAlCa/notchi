@@ -297,6 +297,8 @@ pub struct AppState {
     /// solo con `keep_clipboard`.
     pub clips: notchi_core::cliphist::ClipHistory,
     pub notifications: Vec<notchi_core::notifications::NotifItem>,
+    /// Icono de cada app que notifica, por AppUserModelId (o nombre).
+    pub notif_icons: std::collections::HashMap<String, Image>,
     pub notif_access: notchi_core::notifications::NotifAccess,
     /// Llegó una notificación nueva y aún no se ha abierto su página: el
     /// notch cerrado enseña la campana junto a la hora.
@@ -344,6 +346,7 @@ impl AppState {
             shelf_thumbs: std::collections::HashMap::new(),
             clips: Default::default(),
             notifications: Vec::new(),
+            notif_icons: std::collections::HashMap::new(),
             notif_access: Default::default(),
             notif_unread: false,
         }
