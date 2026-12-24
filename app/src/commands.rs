@@ -86,6 +86,8 @@ pub enum Command {
     Media(MediaCmd),
     /// Traer al frente la ventana de lo que suena (D159).
     ShowMediaWindow,
+    /// Abrir la app de origen de una notificación (aumid, nombre).
+    OpenNotificationSource(String, String),
     /// Volumen maestro, 0..=1.
     SetVolume(f32),
     /// Silenciar (true) o quitar el silencio del volumen maestro.

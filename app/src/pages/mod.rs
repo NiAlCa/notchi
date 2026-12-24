@@ -6,6 +6,7 @@ pub mod devices;
 pub mod header;
 pub mod lyrics;
 pub mod music;
+pub mod notifications;
 pub mod planner;
 pub mod pomodoro;
 pub mod shelf;
@@ -20,6 +21,7 @@ use notchi_core::music_layout;
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum PageKind {
     Music,
+    Notifications,
     Pomodoro,
     Water,
     Shelf,
@@ -31,8 +33,9 @@ pub enum PageKind {
 }
 
 impl PageKind {
-    pub const ALL: [PageKind; 7] = [
+    pub const ALL: [PageKind; 8] = [
         PageKind::Music,
+        PageKind::Notifications,
         PageKind::Pomodoro,
         PageKind::Water,
         PageKind::Shelf,
@@ -80,6 +83,7 @@ impl PageKind {
     pub fn title(self) -> &'static str {
         match self {
             PageKind::Music => notchi_core::t!("Música y vídeo", "Music & video"),
+            PageKind::Notifications => notchi_core::t!("Notificaciones", "Notifications"),
             PageKind::Pomodoro => notchi_core::t!("Pomodoro", "Pomodoro"),
             PageKind::Water => notchi_core::t!("Agua", "Water"),
             PageKind::Shelf => notchi_core::t!("Estante", "Shelf"),
@@ -93,6 +97,7 @@ impl PageKind {
     pub fn key(self) -> &'static str {
         match self {
             PageKind::Music => "music",
+            PageKind::Notifications => "notifications",
             PageKind::Pomodoro => "pomodoro",
             PageKind::Water => "water",
             PageKind::Shelf => "shelf",
@@ -133,6 +138,7 @@ pub fn height(_kind: PageKind, _st: &AppState) -> f32 {
 pub fn draw(kind: PageKind, ui: &mut Ui, st: &mut AppState, body: Rect) {
     match kind {
         PageKind::Music => music::draw(ui, st, body, false),
+        PageKind::Notifications => notifications::draw(ui, st, body),
         PageKind::Pomodoro => pomodoro::draw(ui, st, body),
         PageKind::Water => water::draw(ui, st, body),
         PageKind::Todo => todo::draw(ui, st, body),
@@ -178,6 +184,7 @@ pub fn enabled_pages(p: &notchi_core::settings::PageToggles) -> Vec<PageKind> {
 fn page_on(k: PageKind, p: &notchi_core::settings::PageToggles) -> bool {
     match k {
         PageKind::Music => p.music,
+        PageKind::Notifications => p.notifications,
         PageKind::Pomodoro => p.pomodoro,
         PageKind::Water => p.water,
         PageKind::Shelf => p.shelf,
@@ -210,6 +217,7 @@ mod tests {
             t,
             vec![
                 "Música y vídeo",
+                "Notificaciones",
                 "Pomodoro",
                 "Agua",
                 "Estante",
@@ -224,7 +232,7 @@ mod tests {
     fn page_titles_in_english() {
         let _en = notchi_core::i18n::scoped(notchi_core::i18n::Lang::En);
         let t: Vec<&str> = PageKind::ALL.iter().map(|p| p.title()).collect();
-        assert_eq!(t, ["Music & video", "Pomodoro", "Water", "Shelf", "Tasks", "Devices", "Clipboard"]);
+        assert_eq!(t, ["Music & video", "Notifications", "Pomodoro", "Water", "Shelf", "Tasks", "Devices", "Clipboard"]);
     }
 
     #[test]
@@ -238,6 +246,7 @@ mod tests {
         assert_eq!(next_enabled_page(PageKind::Music, &no_water), PageKind::Music);
         let only_music = PageToggles {
             music: true,
+            notifications: false,
             pomodoro: false,
             water: false,
             shelf: false,
@@ -251,6 +260,7 @@ mod tests {
             enabled_pages(&no_water),
             vec![
                 PageKind::Music,
+                PageKind::Notifications,
                 PageKind::Pomodoro,
                 PageKind::Shelf,
                 PageKind::Todo,
@@ -282,6 +292,7 @@ mod tests {
                 PageKind::Todo,
                 PageKind::Shelf,
                 PageKind::Music,
+                PageKind::Notifications,
                 PageKind::Pomodoro,
                 PageKind::Clipboard
             ]
@@ -302,8 +313,8 @@ mod tests {
         assert_eq!(PageKind::Devices.next(), PageKind::Clipboard);
         assert_eq!(PageKind::Clipboard.next(), PageKind::Music);
         assert_eq!(PageKind::Music.prev(), PageKind::Clipboard);
-        assert_eq!(PageKind::ALL.len(), 7);
-        assert_eq!(PageKind::Music.next(), PageKind::Pomodoro);
+        assert_eq!(PageKind::ALL.len(), 8);
+        assert_eq!(PageKind::Music.next(), PageKind::Notifications);
     }
 
     #[test]

@@ -134,6 +134,11 @@ pub enum AppEvent {
     Fullscreen(bool),
     /// Otra ventana pasó a primer plano en un monitor sin pantalla completa.
     Foreground,
+    Notifications {
+        access: notchi_core::notifications::NotifAccess,
+        items: Vec<notchi_core::notifications::NotifItem>,
+        new: Vec<notchi_core::notifications::NotifItem>,
+    },
     /// El PC volvió de suspensión.
     Resumed,
     /// Solo en pruebas (`STABAR_SIMULATE`): la pregunta de arranque con

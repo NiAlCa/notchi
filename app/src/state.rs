@@ -47,6 +47,8 @@ pub enum PeekKind {
     Charger { charging: bool, percent: Option<u8> },
     /// Unos auriculares Bluetooth se conectaron.
     Headphones { name: String, battery: Option<u8> },
+    /// A new Windows notification from another app.
+    Notification { app: String, title: String },
     /// Internet se perdió o volvió (`name`: la Wi-Fi; None con cable).
     Network { online: bool, name: Option<String> },
     /// Un dispositivo bajó del umbral de batería (spec de dispositivos, 6.4).
@@ -240,6 +242,7 @@ pub struct PageUiState {
     pub planner: crate::pages::planner::PlannerUi,
     pub shelf: crate::pages::shelf::ShelfUi,
     pub clipboard: crate::pages::clipboard::ClipUi,
+    pub notifications: crate::pages::notifications::NotifUi,
 }
 
 pub struct AppState {
@@ -293,6 +296,11 @@ pub struct AppState {
     /// El historial del portapapeles (D142): en memoria; en `clipboard.json`
     /// solo con `keep_clipboard`.
     pub clips: notchi_core::cliphist::ClipHistory,
+    pub notifications: Vec<notchi_core::notifications::NotifItem>,
+    pub notif_access: notchi_core::notifications::NotifAccess,
+    /// Llegó una notificación nueva y aún no se ha abierto su página: el
+    /// notch cerrado enseña la campana junto a la hora.
+    pub notif_unread: bool,
 }
 
 impl AppState {
@@ -335,6 +343,9 @@ impl AppState {
             devices_round_s: None,
             shelf_thumbs: std::collections::HashMap::new(),
             clips: Default::default(),
+            notifications: Vec::new(),
+            notif_access: Default::default(),
+            notif_unread: false,
         }
     }
 

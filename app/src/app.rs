@@ -1730,6 +1730,17 @@ impl App {
                 self.net.forget();
                 self.net_news(None);
             }
+            AppEvent::Notifications { access, items, new } => {
+                self.st.notif_access = access;
+                // La campana del cerrado: una nueva la enciende, salvo que su
+                // página ya se esté viendo; sin ninguna, se apaga.
+                self.st.notif_unread = unread_after(self.st.notif_unread, !new.is_empty(), !items.is_empty(), self.viewing_notifications());
+                self.st.notifications = items;
+                if let Some(n) = new.into_iter().next() {
+                    self.offer_system(PeekKind::Notification { app: n.app, title: n.title });
+                }
+                self.request_frame();
+            }
             AppEvent::Bluetooth {
                 name,
                 connected,
@@ -2185,6 +2196,12 @@ impl App {
         geom_for_mode(m, &self.st, self.hovering && !self.expanded)
     }
 
+    /// La página de notificaciones se está viendo de verdad: abierta, sin
+    /// el planificador encima y sin una pantalla completa tapándola.
+    fn viewing_notifications(&self) -> bool {
+        self.expanded && !self.planner_open && !self.fullscreen && self.st.page == PageKind::Notifications
+    }
+
     // ------------------------------------------------------------ frame
 
     fn refresh_time(&mut self) {
@@ -2202,6 +2219,12 @@ impl App {
             self.refresh_shelf();
         }
         self.shelf_visible = shelf_visible;
+        // Ver la página de notificaciones las marca leídas (la campana del
+        // cerrado se apaga), se llegue por hover, clic en el aviso o la
+        // cabecera; apagada la página, tampoco queda campana sin salida.
+        if self.st.notif_unread && (self.viewing_notifications() || !self.st.settings.pages.notifications) {
+            self.st.notif_unread = false;
+        }
         // La ventana crece o encoge justo antes de un frame entero, nunca
         // entre dos (D62).
         self.layout_surface();
@@ -3688,6 +3711,9 @@ impl App {
                         crate::shell::show_media_window(&m.app_id, title);
                     }
                 }
+                Command::OpenNotificationSource(aumid, app) => {
+                    crate::shell::open_notification_source(&aumid, &app);
+                }
                 Command::SetVolume(level) => {
                     let level = level.clamp(0.0, 1.0);
                     self.st.volume.level = level;
@@ -4083,6 +4109,7 @@ fn system_log_name(kind: &PeekKind) -> &'static str {
         PeekKind::Water => "water",
         PeekKind::Task(_) => "task",
         PeekKind::AskAutostart => "autostart question",
+        PeekKind::Notification { .. } => "notification",
     }
 }
 
@@ -4095,9 +4122,17 @@ fn is_reminder(kind: &PeekKind) -> bool {
 fn peek_page(kind: &PeekKind) -> Option<PageKind> {
     match kind {
         PeekKind::Water => Some(PageKind::Water),
+        PeekKind::Notification { .. } => Some(PageKind::Notifications),
         PeekKind::Task(_) => Some(PageKind::Todo),
         _ => None,
     }
+}
+
+/// La campana de sin leer tras un informe del servicio de notificaciones:
+/// una nueva la enciende, ver su página la apaga y sin ninguna notificación
+/// no queda nada que leer.
+fn unread_after(current: bool, has_new: bool, any_items: bool, viewing: bool) -> bool {
+    any_items && !viewing && (current || has_new)
 }
 
 /// Lo que el notch debe mostrar: abierto gana a un aviso; cerrado, el aviso
@@ -4249,6 +4284,7 @@ fn system_peek_allowed(k: &PeekKind, s: &Settings) -> bool {
         PeekKind::Water => s.pages.water && s.water.reminders,
         PeekKind::Task(_) => s.pages.todo && s.todo.alerts,
         PeekKind::AskAutostart => true,
+        PeekKind::Notification { .. } => s.pages.notifications,
     }
 }
 
@@ -4879,6 +4915,15 @@ mod tests {
         assert!(!gpu_idle_due(&Mode::Closed, false, false));
         // Con el cristal en marcha la GPU se queda (D113).
         assert!(!gpu_idle_due(&Mode::Closed, true, true));
+    }
+
+    #[test]
+    fn the_unread_bell_follows_new_notifications() {
+        assert!(!unread_after(false, false, true, false), "las de antes no encienden");
+        assert!(unread_after(false, true, true, false), "una nueva enciende");
+        assert!(unread_after(true, false, true, false), "sigue hasta abrir la página");
+        assert!(!unread_after(true, true, true, true), "viéndola, leída");
+        assert!(!unread_after(true, false, false, false), "sin ninguna, nada que leer");
     }
 
     #[test]

@@ -23,6 +23,7 @@ pub mod lyrics_lookup;
 pub mod mascot;
 pub mod memo;
 pub mod music_layout;
+pub mod notifications;
 pub mod nowplaying;
 pub mod planner_layout;
 pub mod pomodoro;

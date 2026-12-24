@@ -570,9 +570,10 @@ fn style_preview(ui: &mut Ui, r: Rect, style: Style) {
 }
 
 fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
-    let rows = p.card(ui, ctl, &[RowKind::Plain; 7]);
+    let rows = p.card(ui, ctl, &[RowKind::Plain; 8]);
     let on = [
         s.pages.music,
+        s.pages.notifications,
         s.pages.pomodoro,
         s.pages.water,
         s.pages.shelf,
@@ -591,20 +592,22 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     for (slot, (&page, r)) in order.0.iter().zip(rows).enumerate() {
         let (key, title, icon, color) = match page {
             0 => ("set.page.music", t!("Música y vídeo", "Music & video"), Icon::Music, 0xFF375F),
-            1 => ("set.page.pomodoro", "Pomodoro", Icon::Timer, 0xFF7A59),
-            2 => ("set.page.water", t!("Agua", "Water"), Icon::Drop, 0x4AB3FF),
-            3 => ("set.page.shelf", t!("Estante", "Shelf"), Icon::Tray, 0xFF9F0A),
-            4 => ("set.page.todo", t!("Tareas", "Tasks"), Icon::ListChecks, 0xA78BFA),
-            5 => ("set.page.devices", t!("Dispositivos", "Devices"), Icon::Battery, 0x30D158),
+            1 => ("set.page.notifications", t!("Notificaciones", "Notifications"), Icon::Bell, 0xFF9F0A),
+            2 => ("set.page.pomodoro", "Pomodoro", Icon::Timer, 0xFF7A59),
+            3 => ("set.page.water", t!("Agua", "Water"), Icon::Drop, 0x4AB3FF),
+            4 => ("set.page.shelf", t!("Estante", "Shelf"), Icon::Tray, 0xFF9F0A),
+            5 => ("set.page.todo", t!("Tareas", "Tasks"), Icon::ListChecks, 0xA78BFA),
+            6 => ("set.page.devices", t!("Dispositivos", "Devices"), Icon::Battery, 0x30D158),
             _ => ("set.page.clipboard", t!("Portapapeles", "Clipboard"), Icon::Clipboard, 0x0A84FF),
         };
         let value = match page {
             0 => &mut s.pages.music,
-            1 => &mut s.pages.pomodoro,
-            2 => &mut s.pages.water,
-            3 => &mut s.pages.shelf,
-            4 => &mut s.pages.todo,
-            5 => &mut s.pages.devices,
+            1 => &mut s.pages.notifications,
+            2 => &mut s.pages.pomodoro,
+            3 => &mut s.pages.water,
+            4 => &mut s.pages.shelf,
+            5 => &mut s.pages.todo,
+            6 => &mut s.pages.devices,
             _ => &mut s.pages.clipboard,
         };
         let slot_r = row(ui, r, Some((icon, Color::hex(color))), title, None, SWITCH_W + MOVE_W, c);

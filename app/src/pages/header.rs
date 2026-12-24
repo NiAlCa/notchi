@@ -17,7 +17,7 @@ use notchi_core::spring::Spring;
 /// Fila superior: centro vertical.
 const TOP_Y: f32 = 18.0;
 /// Fila de puntos: centro vertical y centro horizontal (en dp desde el cuerpo).
-const DOTS_Y: f32 = 133.0;
+const DOTS_Y: f32 = 126.0;
 const DOTS_X: f32 = 210.0;
 /// Punto inactivo, activo y hueco entre puntos.
 const DOT: f32 = 3.6;
@@ -230,6 +230,7 @@ pub fn icon_bar_rects(cx: f32, cy: f32, pages: usize) -> Vec<Rect> {
 fn page_icon(p: PageKind) -> Icon {
     match p {
         PageKind::Music => Icon::Music,
+        PageKind::Notifications => Icon::Bell,
         PageKind::Pomodoro => Icon::Timer,
         PageKind::Water => Icon::Drop,
         PageKind::Shelf => Icon::Tray,

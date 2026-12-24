@@ -15,6 +15,7 @@ pub mod keys;
 pub mod lyrics;
 pub mod media;
 pub mod network;
+pub mod notifications;
 pub mod power;
 pub mod shelf_worker;
 pub mod sound;
@@ -42,6 +43,7 @@ pub struct Services {
     bluetooth: Option<bluetooth::BluetoothService>,
     /// Se guarda para que, al soltarlo, quite su manejador de WinRT.
     network: Option<network::NetworkService>,
+    notifications: Option<notifications::NotificationsService>,
     /// La batería de los dispositivos HID (su hilo y su registro de llegadas).
     hid_battery: Option<hid_battery::HidBatteryService>,
     /// Lo último que se dijo al Bluetooth de la batería de dispositivos.
@@ -132,6 +134,9 @@ impl Services {
         });
         toggle(&mut self.network, needs.network, "network", || {
             try_start("network", "no internet notices", network::NetworkService::start(sink.clone()))
+        });
+        toggle(&mut self.notifications, needs.notifications, "notifications", || {
+            try_start("notifications", "no notification page", notifications::NotificationsService::start(sink.clone()))
         });
         toggle(&mut self.bluetooth, needs.bluetooth, "bluetooth", || {
             try_start(

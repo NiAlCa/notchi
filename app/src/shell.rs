@@ -116,7 +116,11 @@ pub fn show_media_window(app_id: &str, media_title: &str) {
         crate::pinfo!("shell: media window not found");
         return;
     };
-    let root = windows[i].hwnd;
+    show_window(windows[i].hwnd);
+}
+
+/// Trae una ventana al frente (restaurándola si está minimizada).
+fn show_window(root: HWND) -> bool {
     let shown = unsafe {
         if IsIconic(root).as_bool() {
             // Sin esperar: la ventana de otro programa puede estar colgada.
@@ -127,10 +131,51 @@ pub fn show_media_window(app_id: &str, media_title: &str) {
         let target = if IsWindowVisible(popup).as_bool() { popup } else { root };
         SetForegroundWindow(target).as_bool()
     };
-    if shown {
-        crate::pinfo!("shell: media window shown");
+    if !shown {
+        crate::pwarn!("shell: Windows did not let the window come to the front");
+    }
+    shown
+}
+
+/// Abre la app de origen de una notificación al hacer clic en su fila.
+/// Primero busca su ventana ya abierta (por AppUserModelId, o por nombre
+/// de app/exe) y la trae al frente; si no está abierta, la lanza con
+/// `shell:AppsFolder\<aumid>` (o la ruta del exe si el aumid es una ruta).
+/// Windows no expone la acción de clic del toast de otra app, así que esto
+/// abre/enfoca la app, sin enlace profundo al mensaje concreto.
+pub fn open_notification_source(aumid: &str, app_name: &str) {
+    let aumid = aumid.trim();
+    let windows = desktop_windows();
+    let norm = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect::<String>();
+    let by_id = (!aumid.is_empty()).then(|| {
+        windows.iter().find(|w| w.info.app_id.eq_ignore_ascii_case(aumid))
+    }).flatten();
+    let name = norm(app_name);
+    let by_name = (!name.is_empty()).then(|| {
+        windows.iter().find(|w| {
+            let exe = norm(&w.info.exe_stem);
+            exe == name || exe.contains(&name) || name.contains(&exe) && exe.len() > 3
+        })
+    }).flatten();
+    if let Some(w) = by_id.or(by_name) {
+        if show_window(w.hwnd) {
+            crate::pinfo!("shell: notification source window shown");
+            return;
+        }
+    }
+    if aumid.is_empty() {
+        crate::pwarn!("shell: notification has no app id to open");
+        return;
+    }
+    if openable(aumid) {
+        open(aumid);
+        return;
+    }
+    // AUMID válido: letras, dígitos y . _ - ! (sin espacios ni separadores).
+    if aumid.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '!')) {
+        open(&format!("shell:AppsFolder\\{aumid}"));
     } else {
-        crate::pwarn!("shell: Windows did not let the media window come to the front");
+        crate::pwarn!("shell: notification app id not openable");
     }
 }
 

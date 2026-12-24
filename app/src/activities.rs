@@ -147,6 +147,7 @@ pub fn system_peek_text(kind: &PeekKind) -> (String, String) {
             name.clone(),
             format!("{LOW_BATTERY_TEXT} · {}", notchi_core::i18n::percent(percent)),
         ),
+        PeekKind::Notification { app, title } => (if title.is_empty() { app.clone() } else { title.clone() }, app.clone()),
         PeekKind::Water | PeekKind::Task(_) | PeekKind::AskAutostart => (String::new(), String::new()),
     };
     (title, sub)
@@ -201,6 +202,9 @@ pub fn draw_system_peek(ui: &mut Ui, body: Rect, kind: &PeekKind) {
                 palette::RED,
             );
             ui.c.icon(device_icon(*kind), Rect::from_center(icon_c, 13.0, 13.0), Color::white(0.95));
+        }
+        PeekKind::Notification { .. } => {
+            ui.c.icon(Icon::Bell, Rect::from_center(icon_c, 22.0, 22.0), palette::ORANGE);
         }
         PeekKind::Water | PeekKind::Task(_) | PeekKind::AskAutostart => return,
     }
@@ -367,7 +371,8 @@ pub fn draw_autostart_peek(ui: &mut Ui, st: &mut AppState, body: Rect) {
 /// El notch cerrado (sección 5.6): anillo de batería a x=20, hora en
 /// negrita centrada en x=75 y, a la derecha (x=131), el ecualizador mientras
 /// hay una sesión de música. Con un vídeo, su miniatura va en el sitio de la
-/// batería (D158). En modo minimal (6 dp) no cabe nada.
+/// batería (D158). Con notificaciones sin leer, la campana va justo tras la
+/// hora. En modo minimal (6 dp) no cabe nada.
 pub fn draw_closed(ui: &mut Ui, st: &AppState, body: Rect) {
     if body.h < 16.0 {
         return;
@@ -388,6 +393,13 @@ pub fn draw_closed(ui: &mut Ui, st: &AppState, body: Rect) {
     let side = closed_side(st);
     let box_w = (body.w - 2.0 * side).max(0.0);
     ui.c.text(&text, Rect::new(body.x + side, body.y, box_w, body.h), &closed_style());
+    if st.notif_unread {
+        // Tras el texto, que va centrado: su mitad más un hueco. El sitio
+        // extra de `closed_side` la deja sin tocar el ecualizador.
+        let text_w = ui.c.measure(&text, &closed_style(), 10_000.0).0;
+        let x = body.center().x + text_w / 2.0 + BELL_GAP;
+        ui.c.icon(Icon::Bell, Rect::new(x, cy - BELL_D / 2.0, BELL_D, BELL_D), palette::ORANGE);
+    }
     if let Some(m) = st.media.as_ref().filter(|_| st.settings.equalizer) {
         draw_equalizer(ui, Point::new(body.right() - 19.0, cy), m.is_playing(), st.now);
     }
@@ -398,6 +410,12 @@ pub const CLOSED_SIDE: f32 = 30.0;
 /// Lo mismo con la miniatura de un vídeo, y lo que mide ella.
 pub const CLOSED_VIDEO_SIDE: f32 = 52.0;
 const CLOSED_THUMB: (f32, f32) = (35.5, 20.0);
+/// La campana de sin leer: su tamaño, su hueco tras la hora y lo que crece
+/// cada lado para que quepa sin tocar el ecualizador (la hora sigue
+/// centrada; con la hora corta el ancho de siempre ya deja sitio).
+const BELL_D: f32 = 13.0;
+const BELL_GAP: f32 = 5.0;
+const BELL_SIDE: f32 = 12.0;
 /// El ancho de siempre del notch cerrado.
 pub const CLOSED_W: f32 = 150.0;
 
@@ -412,10 +430,15 @@ fn closed_video(st: &AppState) -> Option<&crate::state::MediaSession> {
 
 /// Lo que se reserva a cada lado del texto del notch cerrado.
 pub fn closed_side(st: &AppState) -> f32 {
-    if closed_video(st).is_some() {
+    let side = if closed_video(st).is_some() {
         CLOSED_VIDEO_SIDE
     } else {
         CLOSED_SIDE
+    };
+    if st.notif_unread {
+        side + BELL_SIDE
+    } else {
+        side
     }
 }
 
@@ -483,6 +506,17 @@ mod tests {
         assert_eq!(closed_width(38.0, CLOSED_SIDE), CLOSED_W, "la hora cabe en lo de siempre");
         assert_eq!(closed_width(180.0, CLOSED_SIDE), 180.0 + 2.0 * CLOSED_SIDE + 16.0);
         assert_eq!(closed_width(f32::NAN, CLOSED_SIDE), CLOSED_W);
+    }
+
+    #[test]
+    fn unread_notifications_make_room_for_the_bell() {
+        let mut st = AppState::new(Default::default(), Default::default());
+        assert_eq!(closed_side(&st), CLOSED_SIDE);
+        st.notif_unread = true;
+        assert_eq!(closed_side(&st), CLOSED_SIDE + BELL_SIDE);
+        // Con la hora corta el ancho de siempre basta; con la fecha, crece.
+        assert_eq!(closed_width(38.0, closed_side(&st)), CLOSED_W);
+        assert_eq!(closed_width(180.0, closed_side(&st)), 180.0 + 2.0 * (CLOSED_SIDE + BELL_SIDE) + 16.0);
     }
 
     #[test]

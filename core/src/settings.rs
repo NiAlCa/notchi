@@ -123,7 +123,7 @@ impl Style {
 
 /// Las claves de las páginas, en su orden de serie (el de `PageKind::ALL` en
 /// la app; un test lo vigila).
-pub const PAGE_KEYS: [&str; 7] = ["music", "pomodoro", "water", "shelf", "todo", "devices", "clipboard"];
+pub const PAGE_KEYS: [&str; 8] = ["music", "notifications", "pomodoro", "water", "shelf", "todo", "devices", "clipboard"];
 
 /// El orden en que el usuario quiere las páginas (D128): una permutación de
 /// los índices de [`PAGE_KEYS`]. Se guarda como la lista de claves; una clave
@@ -224,6 +224,9 @@ pub enum TimeFormat {
 pub struct PageToggles {
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub music: bool,
+    /// Windows notifications page: on by default.
+    #[serde(deserialize_with = "or_bool::<_, true>")]
+    pub notifications: bool,
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub pomodoro: bool,
     #[serde(deserialize_with = "or_bool::<_, true>")]
@@ -246,6 +249,7 @@ impl Default for PageToggles {
     fn default() -> Self {
         Self {
             music: true,
+            notifications: true,
             pomodoro: true,
             water: true,
             shelf: true,
@@ -608,6 +612,8 @@ pub struct ServiceNeeds {
     pub devices: bool,
     /// El oyente del portapapeles (`AddClipboardFormatListener`, D142).
     pub clipboard: bool,
+    /// UserNotificationListener poller for the Notifications page.
+    pub notifications: bool,
 }
 
 pub fn needs(s: &Settings) -> ServiceNeeds {
@@ -621,6 +627,7 @@ pub fn needs(s: &Settings) -> ServiceNeeds {
         keys: s.huds.caps_lock || s.huds.language,
         devices: s.devices.enabled,
         clipboard: s.pages.clipboard,
+        notifications: s.pages.notifications,
     }
 }
 
@@ -742,7 +749,7 @@ impl Settings {
             .min_by_key(|o| o.abs_diff(self.mascot_after_s))
             .unwrap_or(&90);
         let pg = &self.pages;
-        if !(pg.music || pg.pomodoro || pg.water || pg.shelf || pg.todo || pg.devices || pg.clipboard) {
+        if !(pg.music || pg.notifications || pg.pomodoro || pg.water || pg.shelf || pg.todo || pg.devices || pg.clipboard) {
             self.pages.music = true;
         }
         self
@@ -779,12 +786,12 @@ mod tests {
     #[test]
     fn the_page_order_survives_unknown_repeated_and_missing_keys() {
         let o = PageOrder::from_keys(&["todo", "nope", "music", "todo"]);
-        assert_eq!(o.keys(), ["todo", "music", "pomodoro", "water", "shelf", "devices", "clipboard"]);
+        assert_eq!(o.keys(), ["todo", "music", "notifications", "pomodoro", "water", "shelf", "devices", "clipboard"]);
         let mut s = Settings::default();
         s.pages.order = o;
         let json = serde_json::to_string(&s).unwrap();
         assert!(
-            json.contains(r#""order":["todo","music","pomodoro","water","shelf","devices","clipboard"]"#),
+            json.contains(r#""order":["todo","music","notifications","pomodoro","water","shelf","devices","clipboard"]"#),
             "{json}"
         );
         let back: Settings = serde_json::from_str(&json).unwrap();
@@ -801,11 +808,11 @@ mod tests {
     fn a_page_moves_up_or_down_one_place_and_never_out() {
         let mut o = PageOrder::default();
         o.shift(1, -1);
-        assert_eq!(o.keys()[..2], ["pomodoro", "music"]);
+        assert_eq!(o.keys()[..2], ["notifications", "music"]);
         o.shift(0, -1);
-        o.shift(6, 1);
+        o.shift(7, 1);
         o.shift(9, 1);
-        assert_eq!(o.keys(), ["pomodoro", "music", "water", "shelf", "todo", "devices", "clipboard"]);
+        assert_eq!(o.keys(), ["notifications", "music", "pomodoro", "water", "shelf", "todo", "devices", "clipboard"]);
     }
 
     #[test]
@@ -970,6 +977,7 @@ b	c"
         let mut s = Settings::default();
         s.pages = PageToggles {
             music: false,
+            notifications: false,
             pomodoro: false,
             water: false,
             shelf: false,
@@ -993,6 +1001,7 @@ b	c"
             keys: true,
             devices: false,
             clipboard: true,
+            notifications: true,
         };
         assert_eq!(needs(&Settings::default()), all);
         let mut s = Settings::default();
@@ -1125,7 +1134,7 @@ b	c"
             serde_json::from_str(r#"{"settings_version":5,"pages":{"order":["todo","music","pomodoro","water","shelf","apps"]}}"#).unwrap();
         assert_eq!(s.pages.order.keys().first(), Some(&"todo"));
         assert_eq!(s.pages.order.keys().last(), Some(&"clipboard"));
-        assert_eq!(s.pages.order.keys()[5], "devices");
+        assert_eq!(s.pages.order.keys()[6], "devices");
     }
 
     #[test]
