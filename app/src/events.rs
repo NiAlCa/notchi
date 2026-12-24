@@ -123,8 +123,9 @@ pub enum AppEvent {
     },
     /// El brillo de la pantalla (0..=100).
     Brightness(u8),
-    /// Bloq Mayús tras una pulsación.
+    /// Bloq Mayús y Bloq Num tras una pulsación.
     CapsLock(bool),
+    NumLock(bool),
     /// La distribución de teclado: nombre corto ("SPA") y el suyo ("Spanish").
     Language {
         short: String,

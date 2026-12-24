@@ -66,6 +66,7 @@ pub enum HudKind {
     },
     Brightness(u8),
     CapsLock(bool),
+    NumLock(bool),
     /// El nombre corto ("SPA") y el de la distribución ("Spanish").
     Language {
         short: String,

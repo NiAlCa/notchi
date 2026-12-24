@@ -322,6 +322,8 @@ pub struct HudToggles {
     pub brightness: bool,
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub caps_lock: bool,
+    #[serde(deserialize_with = "or_bool::<_, false>")]
+    pub num_lock: bool,
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub language: bool,
 }
@@ -332,6 +334,7 @@ impl Default for HudToggles {
             volume: true,
             brightness: true,
             caps_lock: true,
+            num_lock: false,
             language: true,
         }
     }
@@ -602,7 +605,7 @@ pub struct ServiceNeeds {
     pub network: bool,
     /// El hilo WMI del HUD de brillo.
     pub brightness: bool,
-    /// El gancho de teclado de Bloq Mayús e idioma.
+    /// El gancho de teclado de Bloq Mayús, Bloq Num e idioma.
     pub keys: bool,
     /// Los servicios de batería de dispositivos (HID, mandos).
     pub devices: bool,
@@ -618,7 +621,7 @@ pub fn needs(s: &Settings) -> ServiceNeeds {
         bluetooth: s.notices.headphones || s.devices.enabled,
         network: s.notices.network,
         brightness: s.huds.brightness,
-        keys: s.huds.caps_lock || s.huds.language,
+        keys: s.huds.caps_lock || s.huds.num_lock || s.huds.language,
         devices: s.devices.enabled,
         clipboard: s.pages.clipboard,
     }
@@ -1004,6 +1007,10 @@ b	c"
         let mut k = Settings::default();
         k.huds.caps_lock = false;
         k.huds.language = false;
+        assert!(!needs(&k).keys, "Bloq Num arranca apagado: hoy no avisa");
+        k.huds.num_lock = true;
+        assert!(needs(&k).keys, "Bloq Num enciende el gancho por su cuenta");
+        k.huds.num_lock = false;
         assert!(!needs(&k).keys);
         k.huds.language = true;
         assert!(needs(&k).keys);

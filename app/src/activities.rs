@@ -217,21 +217,25 @@ pub fn draw_system_peek(ui: &mut Ui, body: Rect, kind: &PeekKind) {
 const MUTE: Text = Text::new("Silencio", "Mute");
 const CAPS_ON: Text = Text::new("Bloq Mayús activado", "Caps Lock on");
 const CAPS_OFF: Text = Text::new("Bloq Mayús desactivado", "Caps Lock off");
+const NUM_ON: Text = Text::new("Bloq Num activado", "Num Lock on");
+const NUM_OFF: Text = Text::new("Bloq Num desactivado", "Num Lock off");
 
-/// El texto principal de un HUD: el nivel, "Mute", Bloq Mayús o el nombre
-/// corto del idioma.
+/// El texto principal de un HUD: el nivel, "Mute", Bloq Mayús, Bloq Num o
+/// el nombre corto del idioma.
 pub fn hud_value(k: &HudKind) -> String {
     match k {
         HudKind::Volume { muted: true, .. } => MUTE.to_string(),
         HudKind::Volume { level, .. } | HudKind::Brightness(level) => level.to_string(),
         HudKind::CapsLock(true) => CAPS_ON.to_string(),
         HudKind::CapsLock(false) => CAPS_OFF.to_string(),
+        HudKind::NumLock(true) => NUM_ON.to_string(),
+        HudKind::NumLock(false) => NUM_OFF.to_string(),
         HudKind::Language { short, .. } => short.clone(),
     }
 }
 
 /// Un HUD compacto (spec de avisos y HUDs, 5.2) sobre el cuerpo de 220×36:
-/// icono, barra y número; Bloq Mayús e idioma, centrados.
+/// icono, barra y número; Bloq Mayús, Bloq Num e idioma, centrados.
 pub fn draw_hud(ui: &mut Ui, body: Rect, k: &HudKind) {
     let cy = body.y + body.h / 2.0;
     let value = hud_value(k);
@@ -259,7 +263,11 @@ pub fn draw_hud(ui: &mut Ui, body: Rect, k: &HudKind) {
                 &st.color(color),
             );
         }
-        HudKind::CapsLock(on) => {
+        HudKind::CapsLock(on) | HudKind::NumLock(on) => {
+            let icon = match k {
+                HudKind::NumLock(_) => Icon::NumLock,
+                _ => Icon::CapsLock,
+            };
             let st = TextStyle::new(13.0).weight(Weight::Semibold);
             let (tw, _) = ui.c.measure(&value, &st, body.w);
             let pill_w = 24.0;
@@ -271,7 +279,7 @@ pub fn draw_hud(ui: &mut Ui, body: Rect, k: &HudKind) {
                 (palette::SURFACE, palette::TEXT_DIM)
             };
             ui.c.fill_rrect(pill, 9.0, bg);
-            ui.c.icon(Icon::CapsLock, Rect::from_center(pill.center(), 13.0, 13.0), ink);
+            ui.c.icon(icon, Rect::from_center(pill.center(), 13.0, 13.0), ink);
             ui.c.text(&value, Rect::new(pill.x + pill_w + 8.0, body.y, tw + 2.0, body.h), &st);
         }
         HudKind::Language { layout, .. } => {
@@ -522,6 +530,8 @@ mod tests {
         assert_eq!(hud_value(&HudKind::Brightness(70)), "70");
         assert_eq!(hud_value(&HudKind::CapsLock(true)), "Bloq Mayús activado");
         assert_eq!(hud_value(&HudKind::CapsLock(false)), "Bloq Mayús desactivado");
+        assert_eq!(hud_value(&HudKind::NumLock(true)), "Bloq Num activado");
+        assert_eq!(hud_value(&HudKind::NumLock(false)), "Bloq Num desactivado");
         let lang = HudKind::Language {
             short: "SPA".into(),
             layout: "Spanish".into(),

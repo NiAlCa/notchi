@@ -71,7 +71,7 @@ Escriba una tarea y pulse Enter. El planificador enseña el mes: arrastre una ta
 
 ### Avisa y se va
 
-Auriculares, cargador, batería baja, una tarea a su hora, el agua, Internet perdido y recuperado; y el volumen, el brillo, Bloq Mayús y el idioma del teclado. Apague los que no quiera.
+Auriculares, cargador, batería baja, una tarea a su hora, el agua, Internet perdido y recuperado; y el volumen, el brillo, Bloq Mayús, Bloq Num y el idioma del teclado. Apague los que no quiera.
 
 <p align="center"><img src=".github/readme/notices-es.webp" width="830" alt="Seis avisos: auriculares conectados, cargando, batería baja del ratón, una tarea a su hora, hora de beber agua y el volumen"></p>
 
@@ -101,7 +101,7 @@ Cinco estilos, del negro liso al cristal líquido, y uno más que sigue el fondo
 | **Pantalla** | En qué pantalla sale, o seguir a la principal · su tamaño |
 | **Apariencia** | El estilo y, en los de cristal, su desenfoque, transparencia, borde, color y sombra · minimalista · formato de fecha y hora · ocultar en capturas, al compartir pantalla y en pantalla completa |
 | **Páginas** | Encender o apagar cada página y cambiar su orden · guardar el historial del portapapeles al cerrar |
-| **Avisos y HUD** | Cargador, auriculares e Internet · volumen, brillo, Bloq Mayús e idioma del teclado |
+| **Avisos y HUD** | Cargador, auriculares e Internet · volumen, brillo, Bloq Mayús, Bloq Num e idioma del teclado |
 | **Dispositivos** | Leer las baterías inalámbricas · enseñarlas en la barra · aviso de batería baja y su umbral |
 | **Mascota** | Si sale Bolitas, y al cabo de cuánto |
 | **Música y vídeo** | Letras sincronizadas · ecualizador y miniatura del vídeo en el notch cerrado |
@@ -115,7 +115,7 @@ Cinco estilos, del negro liso al cristal líquido, y uno más que sigue el fondo
 
 - La única conexión que hace Notchi es a [LRCLIB](https://lrclib.net), para pedir la letra de una canción (título, artista, álbum y duración), y solo cuando abre las letras.
 - Nunca pide permisos de administrador.
-- Nunca guarda lo que escribe. Para enseñar Bloq Mayús y el idioma del teclado mira cada tecla y la deja pasar; con esos dos avisos apagados, no mira el teclado.
+- Nunca guarda lo que escribe. Para enseñar Bloq Mayús, Bloq Num y el idioma del teclado mira cada tecla y la deja pasar; con esos tres avisos apagados, no mira el teclado.
 - Sus ajustes y datos se quedan en `%APPDATA%\Notchi`.
 
 ## Preguntas

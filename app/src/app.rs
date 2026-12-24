@@ -519,8 +519,9 @@ pub struct App {
     last_wifi: Option<String>,
     /// El último brillo conocido (el primero se guarda sin HUD, D97).
     brightness: Option<u8>,
-    /// Bloq Mayús y la distribución de teclado conocidos (D98).
+    /// Bloq Mayús, Bloq Num y la distribución de teclado conocidos (D98).
     caps: Option<bool>,
+    num: Option<bool>,
     lang: Option<(String, String)>,
     /// Cuándo cambió el cargador por última vez (la calma del brillo, D89).
     charger_changed_at: Option<f64>,
@@ -647,6 +648,7 @@ impl App {
             last_wifi: None,
             brightness: None,
             caps: None,
+            num: None,
             lang: None,
             charger_changed_at: None,
             resumed_at: None,
@@ -1682,6 +1684,11 @@ impl App {
             AppEvent::CapsLock(on) => {
                 if changed_after_first(&mut self.caps, on) {
                     self.offer_hud(HudKind::CapsLock(on));
+                }
+            }
+            AppEvent::NumLock(on) => {
+                if changed_after_first(&mut self.num, on) {
+                    self.offer_hud(HudKind::NumLock(on));
                 }
             }
             AppEvent::Language { short, layout } => {
@@ -4224,6 +4231,7 @@ fn hud_tag(k: &HudKind) -> HudTag {
         HudKind::Volume { .. } => HudTag::Volume,
         HudKind::Brightness(_) => HudTag::Brightness,
         HudKind::CapsLock(_) => HudTag::CapsLock,
+        HudKind::NumLock(_) => HudTag::NumLock,
         HudKind::Language { .. } => HudTag::Language,
     }
 }
@@ -4234,6 +4242,7 @@ fn hud_allowed(k: &HudKind, s: &Settings) -> bool {
         HudKind::Volume { .. } => s.huds.volume,
         HudKind::Brightness(_) => s.huds.brightness,
         HudKind::CapsLock(_) => s.huds.caps_lock,
+        HudKind::NumLock(_) => s.huds.num_lock,
         HudKind::Language { .. } => s.huds.language,
     }
 }
@@ -4323,6 +4332,7 @@ fn hud_log(k: &HudKind) -> String {
         HudKind::Volume { level, .. } => format!("volume {level}"),
         HudKind::Brightness(n) => format!("brightness {n}"),
         HudKind::CapsLock(on) => format!("caps {}", if *on { "on" } else { "off" }),
+        HudKind::NumLock(on) => format!("num {}", if *on { "on" } else { "off" }),
         HudKind::Language { short, .. } => format!("language {short}"),
     }
 }
@@ -4662,6 +4672,10 @@ mod tests {
         assert!(!changed_after_first(&mut caps, false));
         assert!(changed_after_first(&mut caps, true));
         assert!(changed_after_first(&mut caps, true), "Bloq Mayús pulsado avisa aunque ya estuviera");
+        let mut num = None;
+        assert!(!changed_after_first(&mut num, true), "Bloq Num encendido al arrancar no avisa");
+        assert!(changed_after_first(&mut num, false));
+        assert!(changed_after_first(&mut num, false), "Bloq Num pulsado avisa aunque ya estuviera");
         let mut lang = None;
         assert!(!changed_after_first(&mut lang, ("SPA".to_string(), "Spanish".to_string())));
         assert!(changed_after_first(&mut lang, ("ENG".to_string(), "US".to_string())));
@@ -5000,6 +5014,11 @@ mod tests {
         s.huds.volume = false;
         assert!(!hud_allowed(&HudKind::Volume { level: 5, muted: false }, &s));
         assert!(hud_allowed(&HudKind::CapsLock(true), &s));
+        assert!(!hud_allowed(&HudKind::NumLock(true), &s), "apagado de serie");
+        s.huds.num_lock = true;
+        assert!(hud_allowed(&HudKind::NumLock(true), &s));
+        s.huds.num_lock = false;
+        assert!(!hud_allowed(&HudKind::NumLock(true), &s));
         s.notices.charger = false;
         assert!(!system_peek_allowed(
             &PeekKind::Charger {

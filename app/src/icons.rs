@@ -71,6 +71,8 @@ pub enum Icon {
     Gamepad,
     /// ⇪: el HUD de Bloq Mayús.
     CapsLock,
+    /// El candado del HUD de Bloq Num.
+    NumLock,
     /// Las secciones de la ventana de ajustes (D108): pantalla, paleta,
     /// cuatro cuadros (páginas), campana (avisos), la cara de la mascota e "i".
     Monitor,
@@ -224,6 +226,11 @@ pub fn parts(icon: Icon) -> &'static [Part] {
             s("M8 14h8"),
         ],
         CapsLock => p![s("M12 4l7 7.5h-4V15H9v-3.5H5z"), s("M9 19h6")],
+        NumLock => p![
+            s("M8 10V7.5a4 4 0 0 1 8 0V10"),
+            s("M6.5 10h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-7A1.5 1.5 0 0 1 6.5 10z"),
+            f("M10.8 15.4a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0"),
+        ],
         Mouse => p![s("M12 3a5.5 5.5 0 0 1 5.5 5.5v7a5.5 5.5 0 0 1-11 0v-7A5.5 5.5 0 0 1 12 3z"), s("M6.5 10h11M12 3v7")],
         Gamepad => p![
             s("M7.5 7.5h9a4.5 4.5 0 0 1 4.5 4.5v2a3 3 0 0 1-5.3 1.9L14.4 14H9.6l-1.3 1.9A3 3 0 0 1 3 14v-2a4.5 4.5 0 0 1 4.5-4.5z"),
@@ -321,6 +328,7 @@ mod tests {
         Icon::Mouse,
         Icon::Gamepad,
         Icon::CapsLock,
+        Icon::NumLock,
         Icon::Monitor,
         Icon::Palette,
         Icon::Grid,

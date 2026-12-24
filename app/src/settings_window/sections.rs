@@ -794,7 +794,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         &mut n.network,
     );
     p.header(ui, ctl, "HUD");
-    let rows = p.card(ui, ctl, &[RowKind::Plain; 4]);
+    let rows = p.card(ui, ctl, &[RowKind::Plain; 5]);
     let h = &mut s.huds;
     switch_row(
         ui,
@@ -830,6 +830,16 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ui,
         ctl,
         rows[3],
+        "set.h.numlock",
+        Some((Icon::NumLock, Color::hex(0x8E8E93))),
+        t!("Bloq Num", "Num Lock"),
+        None,
+        &mut h.num_lock,
+    );
+    switch_row(
+        ui,
+        ctl,
+        rows[4],
         "set.h.language",
         Some((Icon::Keyboard, Color::hex(0x8E8E93))),
         t!("Idioma del teclado", "Keyboard language"),
@@ -840,8 +850,8 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ui,
         ctl,
         t!(
-            "Con Bloq Mayús e Idioma del teclado apagados, Notchi deja de mirar el teclado.",
-            "With Caps Lock and Keyboard language off, Notchi stops watching the keyboard."
+            "Con Bloq Mayús, Bloq Num e Idioma del teclado apagados, Notchi deja de mirar el teclado.",
+            "With Caps Lock, Num Lock and Keyboard language off, Notchi stops watching the keyboard."
         ),
     );
 }

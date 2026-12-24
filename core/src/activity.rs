@@ -1,6 +1,6 @@
 //! Quién ocupa el notch cerrado cuando coinciden un recordatorio (agua,
 //! "Time's up"), un aviso del sistema (cargador, auriculares, red) y un HUD
-//! (volumen, brillo, Bloq Mayús, idioma). Es la tabla de la sección 6.1 del
+//! (volumen, brillo, Bloq Mayús, Bloq Num, idioma). Es la tabla de la sección 6.1 del
 //! diseño de avisos y HUDs (D88).
 
 /// De qué es un HUD: dos del mismo tipo se funden en uno que se reinicia.
@@ -9,6 +9,7 @@ pub enum HudTag {
     Volume,
     Brightness,
     CapsLock,
+    NumLock,
     Language,
 }
 
@@ -88,5 +89,7 @@ mod tests {
         assert_eq!(arrive(false, Showing::Nothing, Incoming::Hud(Volume)), Verdict::Show);
         assert_eq!(arrive(false, Showing::Hud(Brightness), Incoming::Hud(Volume)), Verdict::Show);
         assert_eq!(arrive(false, Showing::Hud(Volume), Incoming::Hud(Volume)), Verdict::Restart);
+        assert_eq!(arrive(false, Showing::Hud(CapsLock), Incoming::Hud(NumLock)), Verdict::Show);
+        assert_eq!(arrive(false, Showing::Hud(NumLock), Incoming::Hud(NumLock)), Verdict::Restart);
     }
 }
