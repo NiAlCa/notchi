@@ -15,7 +15,7 @@
 use crate::events::{AppEvent, EventSink};
 use crate::gfx::{Image, ImageData};
 use crate::services::imaging::{decode_art, fit_within, source_size, to_pbgra, wic_factory, ComInit};
-use notchi_core::notifications::{fresh, NotifAccess, NotifItem};
+use notchi_core::notifications::{fresh, remember_dismissed, without_dismissed, NotifAccess, NotifItem};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
@@ -90,12 +90,17 @@ fn run(sink: EventSink, stop: Arc<AtomicBool>, cmds: Receiver<Option<u32>>) {
         return;
     }
     let mut before: Vec<NotifItem> = Vec::new();
+    // Dismissed/cleared this session: filtered out of every poll, since
+    // Windows may keep returning them after Remove/Clear (they used to
+    // bounce back a second after Clear all).
+    let mut dismissed: Vec<(u32, i64)> = Vec::new();
     // App icon cache: key -> icon (None = tried, no icon; page shows bell).
     let mut icons: HashMap<String, Option<Image>> = HashMap::new();
     let mut first = true;
     while !stop.load(Ordering::Relaxed) {
         match read_all(&listener, &mut icons) {
-            Ok((mut items, new_icons)) => {
+            Ok((items, new_icons)) => {
+                let mut items = without_dismissed(items, &dismissed);
                 items.sort_by_key(|n| std::cmp::Reverse(n.at));
                 items.truncate(30);
                 let new = if first { Vec::new() } else { fresh(&before, &items) };
@@ -115,6 +120,14 @@ fn run(sink: EventSink, stop: Arc<AtomicBool>, cmds: Receiver<Option<u32>>) {
             match cmds.recv_timeout(Duration::from_millis(100)) {
                 Ok(id) => {
                     dismiss(&listener, id);
+                    // Remember exactly what was dismissed/cleared so the
+                    // next poll cannot bring it back.
+                    let gone: Vec<NotifItem> = before
+                        .iter()
+                        .filter(|n| id.is_none_or(|d| n.id == d))
+                        .cloned()
+                        .collect();
+                    remember_dismissed(&mut dismissed, &gone);
                     // Reflect it now instead of at the next poll.
                     before.retain(|n| id.is_some_and(|d| n.id != d));
                     send(&sink, NotifAccess::Allowed, before.clone(), Vec::new(), Vec::new());

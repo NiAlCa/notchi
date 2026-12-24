@@ -18,11 +18,39 @@ const DENIED: Text = Text::new(
     "Allow access in Windows Settings > Privacy > Notifications access",
 );
 const CLEAR: Text = Text::new("Borrar todo", "Clear all");
-const LIST: Rect = Rect::new(40.0, 38.0, 340.0, 72.0);
-const ROW_H: f32 = 24.0;
-const VISIBLE: usize = 3;
-const APP_ICON: f32 = 18.0;
-const BTN: f32 = 18.0;
+// Content ends well above the page dots (centre y=126, hover zone from
+// y=114): the list plus the Clear-all pill below it must not touch them.
+const LIST: Rect = Rect::new(40.0, 30.0, 340.0, 63.0);
+/// Two roomy cards per screen (scroll for the rest) instead of three
+/// compressed rows: 2 cards + the gap between them fill the list.
+const ROW_H: f32 = 28.0;
+const ROW_GAP: f32 = 7.0;
+const VISIBLE: usize = 2;
+const APP_ICON: f32 = 20.0;
+const BTN: f32 = 20.0;
+/// Gap between the time label and the trash button.
+const TIME_GAP: f32 = 8.0;
+const TIME_W: f32 = 42.0;
+/// Clear-all pill: height and its margin under the list. Its bottom lands
+/// at y=114, exactly where the dots hover zone starts — no overlap.
+const CLEAR_H: f32 = 16.0;
+const CLEAR_MARGIN: f32 = 5.0;
+
+/// Fit an image of `iw`×`ih` inside `box_r` preserving aspect (contain,
+/// centred), so app icons are never squished or cropped.
+fn icon_fit(iw: u32, ih: u32, box_r: Rect) -> Rect {
+    if iw == 0 || ih == 0 {
+        return box_r;
+    }
+    let s = (box_r.w / iw as f32).min(box_r.h / ih as f32);
+    let (w, h) = (iw as f32 * s, ih as f32 * s);
+    Rect::new(box_r.center().x - w / 2.0, box_r.center().y - h / 2.0, w, h)
+}
+
+/// Where the Clear-all pill of width `w` sits under `list`.
+fn clear_rect(list: Rect, w: f32) -> Rect {
+    Rect::new(list.center().x - w / 2.0, list.bottom() + CLEAR_MARGIN, w, CLEAR_H)
+}
 pub const ACCENT: Color = Color::hex(0xFF9F0A);
 
 #[derive(Debug, Default)]
@@ -66,18 +94,16 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
     let wall = st.wall as i64;
     let mut cmds = Vec::new();
     for (row, item) in st.notifications.iter().skip(first).take(VISIBLE).enumerate() {
-        let r = Rect::new(list.x, list.y + row as f32 * ROW_H, list.w, ROW_H);
+        let r = Rect::new(list.x, list.y + row as f32 * (ROW_H + ROW_GAP), list.w, ROW_H);
         let resp = ui.interact(wid_n("notif.row", item.id as u64), r, CursorKind::Hand);
         let trash_r = Rect::new(r.right() - BTN, r.center().y - BTN / 2.0, BTN, BTN);
-        if resp.hovered || ui.hovered(trash_r) {
-            ui.c.fill_rrect(r, 7.0, Color::white(0.06));
-        }
+        ui.c.fill_rrect(r, 9.0, Color::white(if resp.hovered || ui.hovered(trash_r) { 0.09 } else { 0.045 }));
         // Source app icon; bell only when Windows gave us none.
-        let icon_r = Rect::new(r.x + 2.0, r.center().y - APP_ICON / 2.0, APP_ICON, APP_ICON);
+        let icon_box = Rect::new(r.x + 2.0, r.center().y - APP_ICON / 2.0, APP_ICON, APP_ICON);
         let key = if item.aumid.is_empty() { &item.app } else { &item.aumid };
         match st.notif_icons.get(key) {
-            Some(img) => ui.c.image(img, icon_r, 4.0),
-            None => ui.c.icon(Icon::Bell, Rect::new(r.x + 4.0, r.center().y - 7.0, 14.0, 14.0), ACCENT),
+            Some(img) => ui.c.image(img, icon_fit(img.width, img.height, icon_box), 4.0),
+            None => ui.c.icon(Icon::Bell, Rect::new(r.x + 5.0, r.center().y - 7.0, 14.0, 14.0), ACCENT),
         }
         let head = if item.app.is_empty() {
             item.title.clone()
@@ -86,26 +112,26 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
         } else {
             format!("{} · {}", item.app, item.title)
         };
-        let text_x = r.x + APP_ICON + 8.0;
+        let text_x = r.x + APP_ICON + 10.0;
         ui.c.text(
             &head,
-            Rect::new(text_x, r.y + 1.0, r.right() - BTN - 44.0 - text_x, 13.0),
+            Rect::new(text_x, r.y + 3.0, trash_r.x - TIME_GAP - TIME_W - 6.0 - text_x, 12.0),
             &TextStyle::new(11.5).weight(Weight::Semibold).color(palette::TEXT),
         );
         ui.c.text(
             &age_label(wall, item.at),
-            Rect::new(r.right() - BTN - 42.0, r.y + 1.0, 42.0, 13.0),
+            Rect::new(trash_r.x - TIME_GAP - TIME_W, r.y + 4.0, TIME_W, 11.0),
             &TextStyle::new(9.5).color(palette::TEXT_FAINT).right(),
         );
         if !item.body.is_empty() {
             ui.c.text(
                 &item.body,
-                Rect::new(text_x, r.y + 13.0, r.right() - BTN - text_x, 12.0),
+                Rect::new(text_x, r.y + 16.0, trash_r.x - TIME_GAP - text_x, 11.0),
                 &TextStyle::new(10.5).color(palette::TEXT_DIM),
             );
         }
         if ui
-            .icon_button(wid_n("notif.trash", item.id as u64), trash_r, Icon::Trash, palette::TEXT_DIM, 12.0)
+            .icon_button(wid_n("notif.trash", item.id as u64), trash_r, Icon::Trash, palette::TEXT_DIM, 13.0)
             .clicked
         {
             cmds.push(Command::DismissNotification(item.id));
@@ -113,12 +139,43 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
             cmds.push(Command::OpenNotificationSource(item.aumid.clone(), item.app.clone()));
         }
     }
-    // Clear all, centred at the very bottom of the page.
+    // Clear all, centred under the list with a margin, clear of the dots.
     let w = ui.pill_width(&CLEAR, false, true);
-    let clear_r = Rect::new(list.center().x - w / 2.0, list.bottom() + 3.0, w, 18.0);
+    let clear_r = clear_rect(list, w);
     if ui.pill(wid("notif.clear"), clear_r, &CLEAR, None, PillStyle::Utility).clicked {
         st.ui.notifications.scroll = 0;
         cmds.push(Command::ClearNotifications);
     }
     st.cmds.extend(cmds);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clear_all_stays_above_the_page_dots() {
+        // Body-relative: dots centre y=126, hover zone starts at y=114.
+        let r = clear_rect(LIST, 80.0);
+        assert!(r.bottom() <= 114.0, "clear pill bottom {} overlaps dots", r.bottom());
+        assert!(126.0 - r.bottom() >= 12.0, "too close to the dots");
+    }
+
+    #[test]
+    fn rows_fit_inside_the_list() {
+        // Two cards plus the gap between them exactly fill the list.
+        assert_eq!(ROW_H * VISIBLE as f32 + ROW_GAP * (VISIBLE - 1) as f32, LIST.h);
+        assert!(APP_ICON <= ROW_H && BTN <= ROW_H);
+    }
+
+    #[test]
+    fn icon_fit_preserves_aspect() {
+        let b = Rect::new(0.0, 0.0, 20.0, 20.0);
+        let wide = icon_fit(64, 32, b);
+        assert_eq!((wide.w, wide.h), (20.0, 10.0));
+        let tall = icon_fit(32, 64, b);
+        assert_eq!((tall.w, tall.h), (10.0, 20.0));
+        let square = icon_fit(64, 64, b);
+        assert_eq!((square.w, square.h), (20.0, 20.0));
+    }
 }
