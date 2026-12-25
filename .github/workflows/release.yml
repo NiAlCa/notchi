@@ -28,9 +28,11 @@ jobs:
           rustup default stable
       - name: La etiqueta es la versión de Cargo.toml
         shell: pwsh
+        env:
+          TAG_NAME: ${{ github.ref_name }}
         run: |
           $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-          if ("v$v" -ne "${{ github.ref_name }}") { throw "La etiqueta ${{ github.ref_name }} no es v$v" }
+          if ("v$v" -ne $env:TAG_NAME) { throw "La etiqueta $env:TAG_NAME no es v$v" }
       - name: Tests
         if: matrix.target == 'x86_64-pc-windows-msvc'
         run: cargo test --workspace --locked
@@ -68,7 +70,8 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
         run: |
-          $v = "${{ github.ref_name }}".TrimStart('v')
-          gh release create "${{ github.ref_name }}" --title "Notchi $v" --notes "Compilado por este CI desde ${{ github.ref_name }} (${{ github.sha }})." `
+          $v = "$env:TAG_NAME".TrimStart('v')
+          gh release create "$env:TAG_NAME" --title "Notchi $v" --notes "Compilado por este CI desde $env:TAG_NAME (${{ github.sha }})." `
             "dist/notchi-$v-x64.zip" "dist/notchi-$v-arm64.zip" dist/notchi-256.png dist/addons-entry.json dist/SHA256SUMS.txt
