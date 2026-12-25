@@ -172,6 +172,17 @@ fn strip_word_timings(s: &str) -> String {
     out
 }
 
+/// Hasta dónde puede moverse la letra de una canción, en segundos.
+pub const OFFSET_MAX_S: f64 = 10.0;
+
+/// El desfase tras un toque de ±0,5 s: acotado a [`OFFSET_MAX_S`] y
+/// redondeado a décimas para que sumar y restar vuelva al mismo número.
+pub fn nudge_offset(offset_s: f64, delta_s: f64) -> f64 {
+    let base = if offset_s.is_finite() { offset_s } else { 0.0 };
+    let v = (base + delta_s).clamp(-OFFSET_MAX_S, OFFSET_MAX_S);
+    (v * 10.0).round() / 10.0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -225,5 +236,15 @@ mod tests {
     #[test]
     fn keeps_non_timing_angle_brackets() {
         assert_eq!(strip_word_timings("a <b> c"), "a <b> c");
+    }
+
+    #[test]
+    fn offset_nudges_stay_within_ten_seconds() {
+        assert_eq!(nudge_offset(0.0, 0.5), 0.5);
+        assert_eq!(nudge_offset(0.5, -0.5), 0.0);
+        assert_eq!(nudge_offset(9.5, 0.5), 10.0);
+        assert_eq!(nudge_offset(10.0, 0.5), 10.0);
+        assert_eq!(nudge_offset(-10.0, -0.5), -10.0);
+        assert_eq!(nudge_offset(f64::NAN, 0.5), 0.5);
     }
 }

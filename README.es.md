@@ -47,7 +47,7 @@ Descargue el zip de su PC de la [última versión](https://github.com/NiAlCa/not
 <table>
 <tr>
 <td width="50%"><img src=".github/readme/music-es.webp" alt="Página Música: carátula, título, barra de progreso y botones"><br><b>Música</b><br>Carátula, barra de progreso que se puede pulsar, controles y volumen. Con Spotify, YouTube en el navegador y cualquier reproductor que salga en los controles multimedia de Windows.</td>
-<td width="50%"><img src=".github/readme/lyrics-es.webp" alt="La letra junto al reproductor, con la línea actual resaltada"><br><b>Letras</b><br>La letra al ritmo de la canción. Un clic en una línea salta allí.</td>
+<td width="50%"><img src=".github/readme/lyrics-es.webp" alt="La letra junto al reproductor, con la línea actual resaltada"><br><b>Letras</b><br>La letra al ritmo de la canción. Un clic en una línea salta allí, y − y + mueven el tiempo medio segundo cada vez si va adelantada o atrasada.</td>
 </tr>
 <tr>
 <td><img src=".github/readme/video-es.webp" alt="Página de vídeo: miniatura ancha y botones de 10 segundos"><br><b>Vídeo</b><br>La miniatura entera, 10 segundos atrás y adelante, y un botón que trae su ventana al frente.</td>

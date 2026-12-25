@@ -47,7 +47,7 @@ Download the zip for your PC from the [latest release](https://github.com/NiAlCa
 <table>
 <tr>
 <td width="50%"><img src=".github/readme/music-en.webp" alt="Music page: cover, title, progress bar and playback buttons"><br><b>Music</b><br>Cover, progress bar you can click, playback and volume. For Spotify, YouTube in your browser and any player that shows up in Windows' media controls.</td>
-<td width="50%"><img src=".github/readme/lyrics-en.webp" alt="Lyrics next to the player, with the current line highlighted"><br><b>Lyrics</b><br>The words in time with the song. Click a line to jump there.</td>
+<td width="50%"><img src=".github/readme/lyrics-en.webp" alt="Lyrics next to the player, with the current line highlighted"><br><b>Lyrics</b><br>The words in time with the song. Click a line to jump there, or move the timing with − and +, half a second at a time, when it runs ahead or behind.</td>
 </tr>
 <tr>
 <td><img src=".github/readme/video-en.webp" alt="Video page: wide thumbnail and 10-second buttons"><br><b>Video</b><br>The whole thumbnail, 10 seconds back and forward, and a button that brings its window to the front.</td>

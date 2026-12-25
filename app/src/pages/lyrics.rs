@@ -3,14 +3,18 @@
 //! desplazamiento continuo al ritmo de la canción (`LyricClock`), clic en
 //! una línea para saltar a ella; las letras sin sincronizar se leen con la
 //! rueda. Una línea que no cabe se parte en varias filas (D117).
+//! Con letra sincronizada, los botones − y + (a la derecha de los puntos)
+//! mueven la letra de esta canción en pasos de medio segundo, y el desfase
+//! se guarda en `data.json`.
 
 use crate::commands::{Command, MediaCmd};
 use crate::gfx::{TextStyle, Weight};
+use crate::icons::Icon;
 use crate::state::{AppState, LyricsStatus};
-use crate::ui::{wid_n, Ui};
+use crate::ui::{wid, wid_n, Ui};
 use notchi_core::geom::{palette, Point, Rect};
 use notchi_core::i18n::Text;
-use notchi_core::lrc::Lyrics;
+use notchi_core::lrc::{nudge_offset, Lyrics};
 use notchi_core::lyrics_layout::{content_height, offsets, rows, synced_view};
 use notchi_core::timeline::LyricClock;
 
@@ -28,6 +32,10 @@ const PLAIN_GAP: f32 = 2.0;
 const LINE_SPACING: f32 = 1.2;
 /// Píxeles de desplazamiento por tic de rueda en la letra plana.
 const WHEEL_STEP: f32 = 36.0;
+/// Los botones ±0,5 s: fila (la de los puntos, `header::DOTS_Y`), paso y lado.
+const OFFSET_ROW_Y: f32 = 133.0;
+const OFFSET_STEP: f64 = 0.5;
+const OFFSET_BTN: f32 = 20.0;
 
 /// Estado de la columna, dentro de `PageUiState`.
 #[derive(Clone, Debug, Default)]
@@ -35,6 +43,8 @@ pub struct LyricsUi {
     clock: LyricClock,
     /// Desplazamiento de la letra plana (dp).
     scroll: f32,
+    /// Desfase de la letra de esta canción (s): positivo = más tarde.
+    offset_s: f64,
     /// Para reiniciar el reloj y el desplazamiento al cambiar de canción.
     track_key: String,
     /// El alto medido de cada línea, y de qué letra, estilo y ancho es.
@@ -79,6 +89,7 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, area: Rect) {
         lu.track_key = m.track_key.clone();
         lu.clock.reset();
         lu.scroll = 0.0;
+        lu.offset_s = st.store.lyrics_offset.get(&lu.track_key).copied().unwrap_or(0.0);
     }
     let msg_style = TextStyle::footnote().color(palette::TEXT_DIM).center();
     let message = match &st.lyrics.status {
@@ -113,6 +124,9 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, area: Rect) {
     if synced {
         let pos = m.timeline.position_at(now);
         let t = lu.clock.tick(now, pos, m.is_playing(), m.timeline.rate);
+        // El desfase de la canción: +0,5 s hace que cada línea salga 0,5 s
+        // más tarde, y -0,5 s la adelanta.
+        let t = t - lu.offset_s;
         let current = lyrics.line_index_at(t);
         let progress = current.map_or(0.0, |i| lyrics.line_progress(i, t));
         for row in rows(&lu.heights, current, progress, area.h, SYNCED_GAP) {
@@ -128,7 +142,8 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, area: Rect) {
             let (y0, y1) = (r.y.max(area.y), r.bottom().min(area.bottom()));
             let hit = Rect::new(r.x, y0, r.w, y1 - y0);
             if hit.h > 4.0 && ui.button(wid_n("lyrics.row", row.index as u64), hit).clicked {
-                cmds.push(Command::Media(MediaCmd::Seek(line.time_s)));
+                // Con desfase, la línea se centra en su tiempo más el desfase.
+                cmds.push(Command::Media(MediaCmd::Seek((line.time_s + lu.offset_s).max(0.0))));
             }
         }
         if m.is_playing() {
@@ -157,4 +172,63 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, area: Rect) {
     }
     ui.c.unclip();
     st.cmds.extend(cmds);
+}
+
+/// El desfase como se lee en el notch: "0,0 s", "+0,5 s", "-1,0 s".
+pub fn offset_label(offset_s: f64) -> String {
+    let n = notchi_core::i18n::decimal(offset_s.abs(), 1);
+    let sign = match offset_s {
+        v if v > 0.0 => "+",
+        v if v < 0.0 => "-",
+        _ => "",
+    };
+    format!("{sign}{n} s")
+}
+
+/// Los botones − y + de la letra sincronizada, a la derecha de los puntos de
+/// página: mueven la letra de la canción actual medio segundo por toque y
+/// guardan el desfase en `data.json`. Solo salen con letra sincronizada, que
+/// es la única con tiempos.
+pub fn draw_offset(ui: &mut Ui, st: &mut AppState, body: Rect) {
+    let Some(m) = st.media.as_ref() else { return };
+    if st.lyrics.status != LyricsStatus::Found || !m.timeline.has_duration() {
+        return;
+    }
+    let Some(lyrics) = st.lyrics.lyrics.as_ref().filter(|l| !l.is_empty()) else {
+        return;
+    };
+    if !synced_view(lyrics.synced, m.timeline.has_duration()) {
+        return;
+    }
+    let lu = &mut st.ui.lyrics;
+    let offset = lu.offset_s;
+    let cy = body.y + OFFSET_ROW_Y;
+    let earlier = Rect::from_center(Point::new(body.x + body.w - 120.0, cy), OFFSET_BTN, OFFSET_BTN);
+    let later = Rect::from_center(Point::new(body.x + body.w - 36.0, cy), OFFSET_BTN, OFFSET_BTN);
+    let color = if offset == 0.0 { palette::TEXT_DIM } else { palette::TEXT };
+    let style = TextStyle::new(11.5).weight(Weight::Semibold).right().tabular().color(color);
+    let label = Rect::new(earlier.right() + 6.0, cy - 8.0, later.x - earlier.right() - 12.0, 16.0);
+    ui.c.text(&offset_label(offset), label, &style);
+    let mut delta = 0.0;
+    if ui
+        .icon_button(wid("lyrics.earlier"), earlier, Icon::Minus, palette::TEXT, 10.0)
+        .clicked
+    {
+        delta -= OFFSET_STEP;
+    }
+    if ui.icon_button(wid("lyrics.later"), later, Icon::Plus, palette::TEXT, 10.0).clicked {
+        delta += OFFSET_STEP;
+    }
+    if delta == 0.0 {
+        return;
+    }
+    let next = nudge_offset(offset, delta);
+    lu.offset_s = next;
+    let key = lu.track_key.clone();
+    if next == 0.0 {
+        st.store.lyrics_offset.remove(&key);
+    } else {
+        st.store.lyrics_offset.insert(key, next);
+    }
+    st.cmds.push(Command::SaveStore);
 }

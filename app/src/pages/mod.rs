@@ -163,6 +163,7 @@ pub fn draw_lyrics_mode(ui: &mut Ui, st: &mut AppState, body: Rect) {
     let c = music_layout::LYRICS_COLUMN;
     lyrics::draw(ui, st, Rect::new(body.x + c.x, body.y + c.y, c.w, c.h));
     header::draw(ui, st, body);
+    lyrics::draw_offset(ui, st, body);
 }
 
 /// Todas las páginas en el orden que eligió el usuario (D128).

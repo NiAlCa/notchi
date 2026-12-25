@@ -25,8 +25,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Versión del esquema de `data.json`. 2: registro de agua (`water`).
 /// 3: tareas (`todo`). 4: `repeat_day` en las tareas y lectura tolerante (D66).
-/// 5: el Shelf (`shelf`, D81).
-pub const STORE_VERSION: u32 = 5;
+/// 5: el Shelf (`shelf`, D81). 6: desfase de la letra por canción
+/// (`lyrics_offset`).
+pub const STORE_VERSION: u32 = 6;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -40,6 +41,9 @@ pub struct Store {
     pub todo: crate::todo::Todo,
     /// Lo que se ha dejado en el Shelf (D81).
     pub shelf: crate::shelf::Shelf,
+    /// El desfase de la letra por canción, en segundos (±
+    /// [`crate::lrc::OFFSET_MAX_S`]), solo de las canciones movidas a mano.
+    pub lyrics_offset: std::collections::BTreeMap<String, f64>,
 }
 
 impl Default for Store {
@@ -50,6 +54,7 @@ impl Default for Store {
             water: Vec::new(),
             todo: crate::todo::Todo::default(),
             shelf: crate::shelf::Shelf::default(),
+            lyrics_offset: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -58,14 +63,20 @@ impl Store {
     /// Lleva un `data.json` de una versión anterior a la actual. De la 1 a la
     /// 2 se añade `water`, de la 2 a la 3 `todo` (con la lista Personal) y de
     /// la 3 a la 4 `repeat_day` (vacío: "Every month" vuelve al día de su
-    /// fecha) y de la 4 a la 5 `shelf` (vacío); serde ya los rellena. Repara
-    /// además las tareas y el Shelf editados a mano.
+    /// fecha), de la 4 a la 5 `shelf` (vacío) y de la 5 a la 6 `lyrics_offset`
+    /// (vacío); serde ya los rellena. Repara además las tareas, el Shelf y los
+    /// desfases de letra editados a mano.
     pub fn migrated(mut self) -> Self {
         if self.version < STORE_VERSION {
             self.version = STORE_VERSION;
         }
         self.todo.sanitize();
         self.shelf.sanitize();
+        self.lyrics_offset
+            .retain(|track, v| !track.is_empty() && v.is_finite() && *v != 0.0);
+        for v in self.lyrics_offset.values_mut() {
+            *v = v.clamp(-crate::lrc::OFFSET_MAX_S, crate::lrc::OFFSET_MAX_S);
+        }
         self
     }
 
@@ -737,23 +748,33 @@ mod tests {
     }
 
     #[test]
-    fn v4_store_migrates_to_v5() {
+    fn v4_store_migrates_to_current() {
         let v: Store = parse_json(
             r#"{"version":4,"last_page":"todo","water":[{"at":{"year":2026,"month":10,"day":28,"hour":9,"minute":0,"second":0},"ml":250}],"todo":{"tasks":[{"id":1,"title":"a"}]}}"#,
         )
         .unwrap();
         let v = v.migrated();
-        assert_eq!(v.version, 5);
+        assert_eq!(v.version, STORE_VERSION);
         assert_eq!(v.last_page, "todo");
         assert_eq!(v.water.len(), 1);
         assert_eq!(v.todo.tasks.len(), 1);
         assert!(v.shelf.items.is_empty());
         assert_eq!(v.shelf.next_id, 1);
+        assert!(v.lyrics_offset.is_empty());
+    }
+
+    #[test]
+    fn lyrics_offsets_are_cleaned_on_load() {
+        let v: Store = parse_json(r#"{"version":5,"lyrics_offset":{"a":99,"b":-99,"c":0,"":2,"d":0.5}}"#).unwrap();
+        let v = v.migrated();
+        assert_eq!(v.version, STORE_VERSION);
+        let m: Vec<_> = v.lyrics_offset.into_iter().collect();
+        assert_eq!(m, vec![("a".to_string(), 10.0), ("b".to_string(), -10.0), ("d".to_string(), 0.5)]);
     }
 
     #[test]
     fn newer_store_is_read_only() {
-        let v: Store = parse_json(r#"{"version":6}"#).unwrap();
+        let v: Store = parse_json(r#"{"version":7}"#).unwrap();
         assert!(v.from_a_newer_version());
         assert!(!Store::default().from_a_newer_version());
     }
