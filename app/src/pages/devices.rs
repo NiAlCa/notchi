@@ -10,12 +10,17 @@ use notchi_core::devices::Device;
 use notchi_core::geom::{palette, Color, Point, Rect};
 use notchi_core::i18n::Text;
 
-const EMPTY: Text = Text::new("No hay dispositivos con batería conectados", "No devices with a battery connected");
+const EMPTY: Text = Text::new(
+    "No hay dispositivos con batería conectados",
+    "No devices with a battery connected",
+    "没有已连接且带电池的设备",
+);
 const OFF: Text = Text::new(
     "Active la lectura de la batería en Configuración > Dispositivos",
     "Turn on battery reading in Settings > Devices",
+    "请在设置 > 设备中开启电池读取",
 );
-const CHARGING: Text = Text::new("cargando", "charging");
+const CHARGING: Text = Text::new("cargando", "charging", "充电中");
 
 /// Primera fila (y del centro), alto de fila y filas por columna.
 const ROW_Y: f32 = 52.0;
@@ -30,13 +35,13 @@ const RIGHT: f32 = 22.0;
 pub fn ago_text(seen_s: f64, now_s: f64) -> String {
     let s = (now_s - seen_s).max(0.0);
     if s < 60.0 {
-        notchi_core::t!("visto hace un momento", "seen just now").into()
+        notchi_core::t!("visto hace un momento", "seen just now", "刚刚看到").into()
     } else if s < 3600.0 {
         let m = (s / 60.0) as u64;
-        notchi_core::tf!("visto hace {m} min", "seen {m} min ago")
+        notchi_core::tf!("visto hace {m} min", "seen {m} min ago", "{m} 分钟前看到")
     } else {
         let h = (s / 3600.0) as u64;
-        notchi_core::tf!("visto hace {h} h", "seen {h} h ago")
+        notchi_core::tf!("visto hace {h} h", "seen {h} h ago", "{h} 小时前看到")
     }
 }
 

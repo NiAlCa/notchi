@@ -1500,7 +1500,7 @@ fn fallback_app_name(aumid: &str) -> String {
     }
     let name = name.trim().to_string();
     if name.is_empty() {
-        notchi_core::t!("Multimedia", "Media").to_string()
+        notchi_core::t!("Multimedia", "Media", "媒体").to_string()
     } else {
         name
     }

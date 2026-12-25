@@ -176,7 +176,7 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.autostart",
         None,
-        t!("Iniciar con Windows", "Start with Windows"),
+        t!("Iniciar con Windows", "Start with Windows", "随 Windows 启动"),
         None,
         &mut s.autostart,
     );
@@ -186,8 +186,8 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ui,
         rows[0],
         None,
-        t!("Abrir el notch", "Open the notch"),
-        Some(t!("Al llegar el puntero", "When the pointer reaches it")),
+        t!("Abrir el notch", "Open the notch", "打开刘海"),
+        Some(t!("Al llegar el puntero", "When the pointer reaches it", "指针移入时")),
         SEGMENTED_W,
         ctl.c(),
     );
@@ -198,7 +198,12 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         wid("set.hover"),
         slot,
-        &[t!("Rápido", "Fast"), "Normal", t!("Lento", "Slow"), t!("Solo clic", "Click only")],
+        &[
+            t!("Rápido", "Fast", "快"),
+            t!("Normal", "Normal", "正常"),
+            t!("Lento", "Slow", "慢"),
+            t!("Solo clic", "Click only", "仅点击"),
+        ],
         at,
     ) {
         s.hover = HOVER[i];
@@ -209,10 +214,11 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.lift",
         None,
-        t!("Elevar al pasar", "Lift on hover"),
+        t!("Elevar al pasar", "Lift on hover", "悬停时放大"),
         Some(t!(
             "El notch cerrado crece un poco bajo el puntero",
-            "The closed notch grows a little under the pointer"
+            "The closed notch grows a little under the pointer",
+            "指针悬停时，收起的刘海会略微变大"
         )),
         &mut s.lift_on_hover,
     );
@@ -223,10 +229,11 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ui,
         rows[0],
         None,
-        t!("Clic derecho en el notch", "Right-click on the notch"),
+        t!("Clic derecho en el notch", "Right-click on the notch", "右键点击刘海"),
         Some(t!(
             "Minimalista o llevarlo a la pantalla siguiente",
-            "Minimal, or move it to the next display"
+            "Minimal, or move it to the next display",
+            "极简模式，或移到下一个显示器"
         )),
         SEGMENTED_W,
         ctl.c(),
@@ -238,7 +245,10 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         wid("set.right_click"),
         slot,
-        &[t!("Minimalista", "Minimal"), t!("Otra pantalla", "Next display")],
+        &[
+            t!("Minimalista", "Minimal", "极简"),
+            t!("Otra pantalla", "Next display", "下一个显示器"),
+        ],
         at,
     ) {
         s.right_click = CLICKS[i];
@@ -247,9 +257,14 @@ fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     // El idioma de la interfaz (D147): "Sistema" sigue a Rusty Files o a
     // Windows; los nombres de los idiomas van en su propio idioma.
     let rows = p.card(ui, ctl, &[RowKind::Plain]);
-    let slot = row(ui, rows[0], None, t!("Idioma", "Language"), None, SEGMENTED_W, ctl.c());
-    let system = notchi_core::tf!("Sistema ({})", "System ({})", crate::language::system().native_name());
-    let names = [system.as_str(), Lang::En.native_name(), Lang::Es.native_name()];
+    let slot = row(ui, rows[0], None, t!("Idioma", "Language", "语言"), None, SEGMENTED_W, ctl.c());
+    let system = notchi_core::tf!("Sistema ({})", "System ({})", "系统 ({})", crate::language::system().native_name());
+    let names = [
+        system.as_str(),
+        Lang::En.native_name(),
+        Lang::Es.native_name(),
+        Lang::Zh.native_name(),
+    ];
     let at = choice_index(s.language_chosen, s.language);
     if let Some(i) = dropdown(ui, ctl, wid("set.language"), slot, &names, at) {
         (s.language_chosen, s.language) = from_choice(i, s.language);
@@ -283,7 +298,11 @@ fn display(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, displays
         ui.c.text(&(i + 1).to_string(), Rect::new(r.x, r.center().y - 16.0, r.w, 24.0), &num);
         if d.primary {
             let st = TextStyle::new(11.0).color(text).center();
-            ui.c.text(t!("Principal", "Main"), Rect::new(r.x, r.center().y + 8.0, r.w, 16.0), &st);
+            ui.c.text(
+                t!("Principal", "Main", "主显示器"),
+                Rect::new(r.x, r.center().y + 8.0, r.w, 16.0),
+                &st,
+            );
         }
         if resp.clicked {
             s.monitor = MonitorChoice::Device {
@@ -297,7 +316,8 @@ fn display(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, displays
         ctl,
         t!(
             "Pulse una pantalla para poner el notch en ella.",
-            "Click a display to put the notch on it."
+            "Click a display to put the notch on it.",
+            "点击某个显示器，将刘海移到该显示器上。"
         ),
     );
     let rows = p.card(ui, ctl, &[RowKind::TwoLine]);
@@ -308,10 +328,11 @@ fn display(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, displays
         rows[0],
         "set.monitor.main",
         None,
-        t!("Seguir a la pantalla principal", "Follow the main display"),
+        t!("Seguir a la pantalla principal", "Follow the main display", "跟随主显示器"),
         Some(t!(
             "Si cambia la principal, el notch se va con ella",
-            "If the main display changes, the notch moves with it"
+            "If the main display changes, the notch moves with it",
+            "主显示器变化时，刘海也随之移动"
         )),
         &mut main,
     );
@@ -335,7 +356,7 @@ fn display(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, displays
         ui,
         rows[0],
         None,
-        t!("Tamaño del notch", "Notch size"),
+        t!("Tamaño del notch", "Notch size", "刘海大小"),
         Some(&pct),
         SLIDER_W,
         ctl.c(),
@@ -349,14 +370,14 @@ fn display(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, displays
 /// "Rusty Files" (D157): elegirla sigue su skin; elegir otra la deja.
 fn styles(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     let c = ctl.c();
-    p.header(ui, ctl, t!("Estilo", "Style"));
+    p.header(ui, ctl, t!("Estilo", "Style", "样式"));
     let area = p.free_card(ui, ctl, STYLE_H);
     const STYLES: [(Style, Text); 5] = [
-        (Style::Classic, Text::new("Clásico", "Classic")),
-        (Style::Smoke, Text::new("Ahumado", "Smoked")),
-        (Style::Frost, Text::new("Esmerilado", "Frosted")),
-        (Style::Liquid, Text::new("Líquido", "Liquid")),
-        (Style::Light, Text::new("Claro", "Light")),
+        (Style::Classic, Text::new("Clásico", "Classic", "经典")),
+        (Style::Smoke, Text::new("Ahumado", "Smoked", "烟熏")),
+        (Style::Frost, Text::new("Esmerilado", "Frosted", "磨砂")),
+        (Style::Liquid, Text::new("Líquido", "Liquid", "液态")),
+        (Style::Light, Text::new("Claro", "Light", "浅色")),
     ];
     let addon = crate::addon::layout().is_addon();
     let following = follows_rusty_skin(s);
@@ -395,7 +416,7 @@ fn styles(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
             ctl,
             t!(
                 "El notch sigue el tema, el color de énfasis y el fondo de Rusty Files (cristal, acrílico o sólido). Su estilo y su cristal de aquí se guardan para cuando elija otro.",
-                "The notch follows Rusty Files' theme, accent colour and backdrop (glass, acrylic or solid). Your own style and glass here are kept for when you pick another one."
+                "The notch follows Rusty Files' theme, accent colour and backdrop (glass, acrylic or solid). Your own style and glass here are kept for when you pick another one.", "刘海会跟随 Rusty Files 的主题、强调色和背景（玻璃、亚克力或纯色）。你的样式和玻璃设置会保留，选择其他样式后再切回来时仍可使用。"
             ),
         );
     }
@@ -442,10 +463,11 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.minimal",
         None,
-        t!("Minimalista", "Minimal"),
+        t!("Minimalista", "Minimal", "极简"),
         Some(t!(
             "El notch cerrado se queda en una raya",
-            "The closed notch shrinks to a thin line"
+            "The closed notch shrinks to a thin line",
+            "收起的刘海会缩成一条细线"
         )),
         &mut s.minimal,
     );
@@ -455,15 +477,28 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.clock_date",
         None,
-        t!("Fecha completa en el notch cerrado", "Full date on the closed notch"),
+        t!(
+            "Fecha completa en el notch cerrado",
+            "Full date on the closed notch",
+            "收起的刘海显示完整日期"
+        ),
         Some(t!(
             "Junto a la hora; el notch se ensancha",
-            "Next to the time; the notch gets wider"
+            "Next to the time; the notch gets wider",
+            "显示在时间旁边；刘海会随之变宽"
         )),
         &mut s.clock_date,
     );
     let rows = p.card(ui, ctl, &[RowKind::Plain; 2]);
-    let slot = row(ui, rows[1], None, t!("Formato de fecha", "Date format"), None, SEGMENTED_W, ctl.c());
+    let slot = row(
+        ui,
+        rows[1],
+        None,
+        t!("Formato de fecha", "Date format", "日期格式"),
+        None,
+        SEGMENTED_W,
+        ctl.c(),
+    );
     const DATES: [DateFormat; 4] = [DateFormat::Full, DateFormat::Short, DateFormat::DayMonth, DateFormat::Numeric];
     let at = DATES.iter().position(|f| *f == s.date_format).unwrap_or(0);
     if let Some(i) = segmented(
@@ -472,16 +507,24 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         wid("set.date_format"),
         slot,
         &[
-            t!("Completa", "Full"),
-            t!("Corta", "Short"),
-            t!("Día y mes", "Day and month"),
-            t!("Números", "Numbers"),
+            t!("Completa", "Full", "完整"),
+            t!("Corta", "Short", "简短"),
+            t!("Día y mes", "Day and month", "日和月"),
+            t!("Números", "Numbers", "数字"),
         ],
         at,
     ) {
         s.date_format = DATES[i];
     }
-    let slot = row(ui, rows[0], None, t!("Formato de hora", "Time format"), None, SEGMENTED_W, ctl.c());
+    let slot = row(
+        ui,
+        rows[0],
+        None,
+        t!("Formato de hora", "Time format", "时间格式"),
+        None,
+        SEGMENTED_W,
+        ctl.c(),
+    );
     const FORMATS: [TimeFormat; 3] = [TimeFormat::System, TimeFormat::H24, TimeFormat::H12];
     let at = FORMATS.iter().position(|f| *f == s.time_format).unwrap_or(0);
     if let Some(i) = segmented(
@@ -489,7 +532,11 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         wid("set.time_format"),
         slot,
-        &[t!("Como Windows", "Like Windows"), "24 h", "12 h"],
+        &[
+            t!("Como Windows", "Like Windows", "跟随 Windows"),
+            t!("24 h", "24 h", "24 小时"),
+            t!("12 h", "12 h", "12 小时"),
+        ],
         at,
     ) {
         s.time_format = FORMATS[i];
@@ -497,7 +544,7 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
 
     // Cuándo desaparece el notch: lo decide el usuario, con cualquier
     // estilo (D118).
-    p.header(ui, ctl, t!("Ocultar el notch", "Hide the notch"));
+    p.header(ui, ctl, t!("Ocultar el notch", "Hide the notch", "隐藏刘海"));
     let rows = p.card(ui, ctl, &[RowKind::TwoLine, RowKind::TwoLine]);
     switch_row(
         ui,
@@ -505,10 +552,15 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.capture",
         None,
-        t!("En capturas y al compartir pantalla", "In screenshots and screen sharing"),
+        t!(
+            "En capturas y al compartir pantalla",
+            "In screenshots and screen sharing",
+            "在截图和屏幕共享中"
+        ),
         Some(t!(
             "Capturas, grabaciones y videollamadas no lo ven",
-            "Screenshots, recordings and video calls don't show it"
+            "Screenshots, recordings and video calls don't show it",
+            "截图、录屏和视频通话都看不到它"
         )),
         &mut s.hide_in_capture,
     );
@@ -518,12 +570,16 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.fullscreen",
         None,
-        t!("En pantalla completa", "In full screen"),
-        Some(t!("Juegos, vídeos y presentaciones", "Games, videos and presentations")),
+        t!("En pantalla completa", "In full screen", "全屏时"),
+        Some(t!(
+            "Juegos, vídeos y presentaciones",
+            "Games, videos and presentations",
+            "游戏、视频和演示文稿"
+        )),
         &mut s.hide_fullscreen,
     );
     if s.style.is_glass() && !s.hide_in_capture {
-        p.note(ui, ctl, t!("Sin ocultarse en capturas, el Esmerilado y el Líquido se ven como el Ahumado: el cristal necesita copiar lo que hay detrás sin copiarse a sí mismo.", "If the notch isn't hidden from captures, Frosted and Liquid look like Smoked: the glass has to copy what's behind it without copying itself."));
+        p.note(ui, ctl, t!("Sin ocultarse en capturas, el Esmerilado y el Líquido se ven como el Ahumado: el cristal necesita copiar lo que hay detrás sin copiarse a sí mismo.", "If the notch isn't hidden from captures, Frosted and Liquid look like Smoked: the glass has to copy what's behind it without copying itself.", "如果不在截图中隐藏，磨砂和液态会看起来像烟熏：玻璃需要复制背后的内容，又不能把自身也复制进去。"));
     }
 }
 
@@ -590,13 +646,23 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     let c = ctl.c();
     for (slot, (&page, r)) in order.0.iter().zip(rows).enumerate() {
         let (key, title, icon, color) = match page {
-            0 => ("set.page.music", t!("Música y vídeo", "Music & video"), Icon::Music, 0xFF375F),
-            1 => ("set.page.pomodoro", "Pomodoro", Icon::Timer, 0xFF7A59),
-            2 => ("set.page.water", t!("Agua", "Water"), Icon::Drop, 0x4AB3FF),
-            3 => ("set.page.shelf", t!("Estante", "Shelf"), Icon::Tray, 0xFF9F0A),
-            4 => ("set.page.todo", t!("Tareas", "Tasks"), Icon::ListChecks, 0xA78BFA),
-            5 => ("set.page.devices", t!("Dispositivos", "Devices"), Icon::Battery, 0x30D158),
-            _ => ("set.page.clipboard", t!("Portapapeles", "Clipboard"), Icon::Clipboard, 0x0A84FF),
+            0 => (
+                "set.page.music",
+                t!("Música y vídeo", "Music & video", "音乐和视频"),
+                Icon::Music,
+                0xFF375F,
+            ),
+            1 => ("set.page.pomodoro", t!("Pomodoro", "Pomodoro", "番茄钟"), Icon::Timer, 0xFF7A59),
+            2 => ("set.page.water", t!("Agua", "Water", "喝水"), Icon::Drop, 0x4AB3FF),
+            3 => ("set.page.shelf", t!("Estante", "Shelf", "置物架"), Icon::Tray, 0xFF9F0A),
+            4 => ("set.page.todo", t!("Tareas", "Tasks", "任务"), Icon::ListChecks, 0xA78BFA),
+            5 => ("set.page.devices", t!("Dispositivos", "Devices", "设备"), Icon::Battery, 0x30D158),
+            _ => (
+                "set.page.clipboard",
+                t!("Portapapeles", "Clipboard", "剪贴板"),
+                Icon::Clipboard,
+                0x0A84FF,
+            ),
         };
         let value = match page {
             0 => &mut s.pages.music,
@@ -636,7 +702,8 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         t!(
             "Las flechas cambian el orden de las páginas. Siempre queda al menos una encendida.",
-            "The arrows change the order of the pages. At least one page always stays on."
+            "The arrows change the order of the pages. At least one page always stays on.",
+            "箭头用于调整页面顺序。至少保留一个页面开启。"
         ),
     );
     // El historial del portapapeles (D142): de serie, solo en memoria.
@@ -647,8 +714,16 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.clip.keep",
         Some((Icon::Clipboard, Color::hex(0x0A84FF))),
-        t!("Guardar el historial del portapapeles", "Save clipboard history"),
-        Some(t!("Si no, se borra al cerrar Notchi", "Otherwise it's cleared when Notchi closes")),
+        t!(
+            "Guardar el historial del portapapeles",
+            "Save clipboard history",
+            "保存剪贴板历史记录"
+        ),
+        Some(t!(
+            "Si no, se borra al cerrar Notchi",
+            "Otherwise it's cleared when Notchi closes",
+            "否则关闭 Notchi 时会被清空"
+        )),
         &mut s.keep_clipboard,
     );
     p.note(
@@ -656,7 +731,8 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         t!(
             "Lo que los gestores de contraseñas marcan como privado nunca entra en el historial, y nada sale del PC.",
-            "Anything password managers mark as private never enters the history, and nothing leaves your PC."
+            "Anything password managers mark as private never enters the history, and nothing leaves your PC.",
+            "密码管理器标记为私密的内容绝不会进入历史记录，任何数据也不会离开你的电脑。"
         ),
     );
 }
@@ -674,11 +750,13 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
         Some((Icon::Battery, green)),
         t!(
             "Leer la batería de los dispositivos inalámbricos",
-            "Read the battery of wireless devices"
+            "Read the battery of wireless devices",
+            "读取无线设备的电量"
         ),
         Some(t!(
             "Pregunta a los dispositivos cada pocos minutos",
-            "Asks the devices every few minutes"
+            "Asks the devices every few minutes",
+            "每隔几分钟向设备查询一次"
         )),
         &mut s.devices.enabled,
     );
@@ -688,7 +766,7 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
         rows[1],
         "set.dev.bar",
         None,
-        t!("Mostrar en la barra", "Show in the bar"),
+        t!("Mostrar en la barra", "Show in the bar", "在顶栏中显示"),
         None,
         &mut s.devices.in_bar,
     );
@@ -698,7 +776,7 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
         rows[2],
         "set.dev.page",
         None,
-        t!("Página Dispositivos", "Devices page"),
+        t!("Página Dispositivos", "Devices page", "设备页面"),
         None,
         &mut s.pages.devices,
     );
@@ -710,7 +788,7 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
         rows[0],
         "set.dev.alert",
         Some((Icon::Bell, Color::hex(0xFF453A))),
-        t!("Avisar con batería baja", "Low battery alert"),
+        t!("Avisar con batería baja", "Low battery alert", "低电量提醒"),
         None,
         &mut s.devices.low_alert,
     );
@@ -722,22 +800,22 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
         ctl,
         rows[1],
         "set.dev.threshold",
-        t!("Umbral", "Threshold"),
+        t!("Umbral", "Threshold", "阈值"),
         &mut t,
         (lo as u32, hi as u32, 5),
         &label,
     );
     s.devices.low_threshold = t as u8;
 
-    p.header(ui, ctl, t!("Detectados", "Detected"));
+    p.header(ui, ctl, t!("Detectados", "Detected", "已检测到"));
     if list.is_empty() {
-        p.note(ui, ctl, t!("Ninguno detectado todavía.", "None detected yet."));
+        p.note(ui, ctl, t!("Ninguno detectado todavía.", "None detected yet.", "尚未检测到设备。"));
         return;
     }
     let rows = p.card(ui, ctl, &vec![RowKind::TwoLine; list.len()]);
     for (i, (d, r)) in list.iter().zip(rows).enumerate() {
         let family = match d.source {
-            Source::Vendor => t!("Marca", "Brand"),
+            Source::Vendor => t!("Marca", "Brand", "品牌"),
             Source::HidStandard => "HID",
             Source::Bluetooth => "Bluetooth",
             Source::Gamepad => "Xbox",
@@ -760,7 +838,7 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
 }
 
 fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
-    p.header(ui, ctl, t!("Avisos", "Notifications"));
+    p.header(ui, ctl, t!("Avisos", "Notifications", "通知"));
     let rows = p.card(ui, ctl, &[RowKind::Plain; 3]);
     let n = &mut s.notices;
     switch_row(
@@ -769,7 +847,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.n.charger",
         Some((Icon::Bolt, Color::hex(0x30D158))),
-        t!("Cargador", "Charger"),
+        t!("Cargador", "Charger", "充电器"),
         None,
         &mut n.charger,
     );
@@ -779,7 +857,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.n.headphones",
         Some((Icon::Headphones, Color::hex(0x0A84FF))),
-        t!("Auriculares", "Headphones"),
+        t!("Auriculares", "Headphones", "耳机"),
         None,
         &mut n.headphones,
     );
@@ -789,7 +867,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[2],
         "set.n.network",
         Some((Icon::Wifi, Color::hex(0x64D2FF))),
-        "Internet",
+        t!("Internet", "Internet", "网络"),
         None,
         &mut n.network,
     );
@@ -802,7 +880,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.h.volume",
         Some((Icon::Volume, Color::hex(0xFF375F))),
-        t!("Volumen", "Volume"),
+        t!("Volumen", "Volume", "音量"),
         None,
         &mut h.volume,
     );
@@ -812,7 +890,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.h.brightness",
         Some((Icon::Sun, Color::hex(0xFF9F0A))),
-        t!("Brillo", "Brightness"),
+        t!("Brillo", "Brightness", "亮度"),
         None,
         &mut h.brightness,
     );
@@ -822,7 +900,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[2],
         "set.h.caps",
         Some((Icon::CapsLock, Color::hex(0x8E8E93))),
-        t!("Bloq Mayús", "Caps Lock"),
+        t!("Bloq Mayús", "Caps Lock", "大写锁定"),
         None,
         &mut h.caps_lock,
     );
@@ -832,7 +910,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[3],
         "set.h.language",
         Some((Icon::Keyboard, Color::hex(0x8E8E93))),
-        t!("Idioma del teclado", "Keyboard language"),
+        t!("Idioma del teclado", "Keyboard language", "键盘语言"),
         None,
         &mut h.language,
     );
@@ -841,7 +919,8 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         t!(
             "Con Bloq Mayús e Idioma del teclado apagados, Notchi deja de mirar el teclado.",
-            "With Caps Lock and Keyboard language off, Notchi stops watching the keyboard."
+            "With Caps Lock and Keyboard language off, Notchi stops watching the keyboard.",
+            "关闭大写锁定和键盘语言后，Notchi 将不再监视键盘。"
         ),
     );
 }
@@ -854,21 +933,35 @@ fn mascot(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.mascot",
         None,
-        t!("Mascota", "Mascot"),
+        t!("Mascota", "Mascot", "吉祥物"),
         Some(t!(
             "Sale en el notch cuando no usa el PC",
-            "Appears on the notch when you're away from the PC"
+            "Appears on the notch when you're away from the PC",
+            "离开电脑时显示在刘海上"
         )),
         &mut s.mascot,
     );
-    let slot = row(ui, rows[1], None, t!("Sale tras", "Appears after"), None, SEGMENTED_W, ctl.c());
+    let slot = row(
+        ui,
+        rows[1],
+        None,
+        t!("Sale tras", "Appears after", "显示延迟"),
+        None,
+        SEGMENTED_W,
+        ctl.c(),
+    );
     let at = MASCOT_AFTER_OPTIONS.iter().position(|v| *v == s.mascot_after_s).unwrap_or(2);
     if let Some(i) = segmented(
         ui,
         ctl,
         wid("set.mascot.after"),
         slot,
-        &["30 s", "1 min", t!("1,5 min", "1.5 min"), "3 min"],
+        &[
+            t!("30 s", "30 s", "30 秒"),
+            t!("1 min", "1 min", "1 分钟"),
+            t!("1,5 min", "1.5 min", "1.5 分钟"),
+            t!("3 min", "3 min", "3 分钟"),
+        ],
         at,
     ) {
         s.mascot_after_s = MASCOT_AFTER_OPTIONS[i];
@@ -878,7 +971,8 @@ fn mascot(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         t!(
             "No sale con música sonando, en pantalla completa ni en minimalista.",
-            "It doesn't appear while music is playing, in full screen or in minimal mode."
+            "It doesn't appear while music is playing, in full screen or in minimal mode.",
+            "播放音乐、全屏或极简模式下不会显示。"
         ),
     );
 }
@@ -891,8 +985,12 @@ fn music(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.lyrics",
         None,
-        t!("Letras", "Lyrics"),
-        Some(t!("Letras sincronizadas en la página Música", "Synced lyrics on the Music page")),
+        t!("Letras", "Lyrics", "歌词"),
+        Some(t!(
+            "Letras sincronizadas en la página Música",
+            "Synced lyrics on the Music page",
+            "音乐页面中的同步歌词"
+        )),
         &mut s.lyrics_online,
     );
     p.note(
@@ -900,7 +998,8 @@ fn music(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         t!(
             "Lo único que Notchi envía por Internet: el título, el artista, el álbum y la duración de la canción, a LRCLIB.",
-            "The only thing Notchi sends over the internet: the song's title, artist, album and length, to LRCLIB."
+            "The only thing Notchi sends over the internet: the song's title, artist, album and length, to LRCLIB.",
+            "Notchi 唯一会通过网络发送的内容：歌曲的标题、艺术家、专辑和时长，发送至 LRCLIB。"
         ),
     );
     // Sin la página ni el ecualizador nadie mira lo que suena: la miniatura no
@@ -913,7 +1012,11 @@ fn music(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.equalizer",
         None,
-        t!("Ecualizador en el notch cerrado", "Equalizer on the closed notch"),
+        t!(
+            "Ecualizador en el notch cerrado",
+            "Equalizer on the closed notch",
+            "收起刘海上的均衡器"
+        ),
         None,
         &mut s.equalizer,
     );
@@ -924,7 +1027,11 @@ fn music(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
             rows[1],
             "set.video_thumb",
             None,
-            t!("Miniatura del vídeo en el notch cerrado", "Video thumbnail on the closed notch"),
+            t!(
+                "Miniatura del vídeo en el notch cerrado",
+                "Video thumbnail on the closed notch",
+                "收起刘海上的视频缩略图"
+            ),
             None,
             &mut s.video_thumb,
         );
@@ -940,13 +1047,13 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ui,
         rows[0],
         None,
-        t!("Preajuste", "Preset"),
-        Some(t!("Rellena todo de golpe", "Sets everything at once")),
+        t!("Preajuste", "Preset", "预设"),
+        Some(t!("Rellena todo de golpe", "Sets everything at once", "一键填好全部设置")),
         SEGMENTED_W,
         ctl.c(),
     );
     let mut labels: Vec<&str> = Preset::ALL.iter().map(|p| p.label()).collect();
-    labels.push(t!("Personalizado", "Custom"));
+    labels.push(t!("Personalizado", "Custom", "自定义"));
     let at = Preset::of(pm).map_or(Preset::ALL.len(), |p| Preset::ALL.iter().position(|x| *x == p).unwrap_or(0));
     if let Some(i) = dropdown(ui, ctl, wid("set.pomo.preset"), slot, &labels, at) {
         if let Some(preset) = Preset::ALL.get(i) {
@@ -961,21 +1068,21 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         (
             rows[0],
             "set.pomo.name.focus",
-            t!("Nombre de la concentración", "Focus name"),
+            t!("Nombre de la concentración", "Focus name", "专注名称"),
             &mut pm.focus_name,
             Phase::Focus,
         ),
         (
             rows[1],
             "set.pomo.name.short",
-            t!("Nombre del descanso", "Break name"),
+            t!("Nombre del descanso", "Break name", "休息名称"),
             &mut pm.short_name,
             Phase::ShortBreak,
         ),
         (
             rows[2],
             "set.pomo.name.long",
-            t!("Nombre del descanso largo", "Long break name"),
+            t!("Nombre del descanso largo", "Long break name", "长休息名称"),
             &mut pm.long_name,
             Phase::LongBreak,
         ),
@@ -986,26 +1093,26 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     }
 
     let rows = p.card(ui, ctl, &[RowKind::Plain; 4]);
-    let l = format!("{} min", pm.focus_min);
+    let l = notchi_core::tf!("{} min", "{} min", "{} 分钟", pm.focus_min);
     let title = phase_name(pm, Phase::Focus).to_string();
     stepper_row(ui, ctl, rows[0], "set.pomo.focus", &title, &mut pm.focus_min, (1, 120, 5), &l);
-    let l = format!("{} min", pm.short_min);
+    let l = notchi_core::tf!("{} min", "{} min", "{} 分钟", pm.short_min);
     let title = phase_name(pm, Phase::ShortBreak).to_string();
     stepper_row(ui, ctl, rows[1], "set.pomo.short", &title, &mut pm.short_min, (1, 60, 1), &l);
-    let l = format!("{} min", pm.long_min);
+    let l = notchi_core::tf!("{} min", "{} min", "{} 分钟", pm.long_min);
     let title = phase_name(pm, Phase::LongBreak).to_string();
     stepper_row(ui, ctl, rows[2], "set.pomo.long", &title, &mut pm.long_min, (1, 60, 5), &l);
     let l = match pm.long_every {
-        0 => t!("Nunca", "Never").to_string(),
-        1 => t!("Cada vez", "Every time").to_string(),
-        n => notchi_core::tf!("Cada {n}", "Every {n}"),
+        0 => t!("Nunca", "Never", "从不").to_string(),
+        1 => t!("Cada vez", "Every time", "每次").to_string(),
+        n => notchi_core::tf!("Cada {n}", "Every {n}", "每 {n} 次"),
     };
     stepper_row(
         ui,
         ctl,
         rows[3],
         "set.pomo.every",
-        t!("Descanso largo", "Long break"),
+        t!("Descanso largo", "Long break", "长休息"),
         &mut pm.long_every,
         (0, 8, 1),
         &l,
@@ -1018,7 +1125,7 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.pomo.auto",
         None,
-        t!("Los descansos empiezan solos", "Breaks start on their own"),
+        t!("Los descansos empiezan solos", "Breaks start on their own", "休息自动开始"),
         None,
         &mut pm.auto_breaks,
     );
@@ -1028,7 +1135,7 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[1],
         "set.pomo.autofocus",
         None,
-        t!("La concentración empieza sola", "Focus starts on its own"),
+        t!("La concentración empieza sola", "Focus starts on its own", "专注自动开始"),
         None,
         &mut pm.auto_focus,
     );
@@ -1038,10 +1145,11 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[2],
         "set.pomo.launch",
         None,
-        t!("Empezar al iniciar Notchi", "Start when Notchi opens"),
+        t!("Empezar al iniciar Notchi", "Start when Notchi opens", "启动 Notchi 时开始"),
         Some(t!(
             "Notchi arranca con Windows: empieza en cuanto se siente",
-            "Notchi starts with Windows, so focus begins as soon as you sit down"
+            "Notchi starts with Windows, so focus begins as soon as you sit down",
+            "Notchi 随 Windows 启动，因此一坐下就开始专注"
         )),
         &mut pm.start_on_launch,
     );
@@ -1053,11 +1161,24 @@ fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.pomo.open",
         None,
-        t!("Abrir el notch al acabar cada fase", "Open the notch when each phase ends"),
+        t!(
+            "Abrir el notch al acabar cada fase",
+            "Open the notch when each phase ends",
+            "每个阶段结束时打开刘海"
+        ),
         None,
         &mut pm.open_on_end,
     );
-    switch_row(ui, ctl, rows[1], "set.pomo.sound", None, t!("Sonido", "Sound"), None, &mut pm.sound);
+    switch_row(
+        ui,
+        ctl,
+        rows[1],
+        "set.pomo.sound",
+        None,
+        t!("Sonido", "Sound", "声音"),
+        None,
+        &mut pm.sound,
+    );
 }
 
 /// Los colores de un campo de texto en Ajustes, con su tema (D126).
@@ -1084,7 +1205,7 @@ fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         rows[0],
         "set.water.goal",
-        t!("Objetivo diario", "Daily goal"),
+        t!("Objetivo diario", "Daily goal", "每日目标"),
         &mut w.goal_ml,
         (250, 5000, 250),
         &l,
@@ -1095,7 +1216,7 @@ fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         rows[1],
         "set.water.sip",
-        t!("Tamaño del trago", "Sip size"),
+        t!("Tamaño del trago", "Sip size", "单次饮水量"),
         &mut w.sip_ml,
         (50, 1000, 50),
         &l,
@@ -1107,7 +1228,7 @@ fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.water.reminders",
         None,
-        t!("Recordatorios", "Reminders"),
+        t!("Recordatorios", "Reminders", "提醒"),
         None,
         &mut w.reminders,
     );
@@ -1120,7 +1241,7 @@ fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         rows[1],
         "set.water.from",
-        t!("Desde", "From"),
+        t!("Desde", "From", "从"),
         &mut from,
         (from_range.0, from_range.1, 1),
         &l,
@@ -1133,19 +1254,19 @@ fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ctl,
         rows[2],
         "set.water.to",
-        t!("Hasta", "Until"),
+        t!("Hasta", "Until", "到"),
         &mut to,
         (to_range.0, to_range.1, 1),
         &l,
     );
     w.to_hour = to as u8;
-    let l = format!("{} min", w.every_min);
+    let l = notchi_core::tf!("{} min", "{} min", "{} 分钟", w.every_min);
     stepper_row(
         ui,
         ctl,
         rows[3],
         "set.water.every",
-        t!("Cada", "Every"),
+        t!("Cada", "Every", "每"),
         &mut w.every_min,
         (15, 240, 15),
         &l,
@@ -1161,20 +1282,21 @@ fn todo(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         rows[0],
         "set.todo.alerts",
         None,
-        t!("Avisos de «Es la hora»", "\"It's time\" alerts"),
+        t!("Avisos de «Es la hora»", "\"It's time\" alerts", "“时间到了”提醒"),
         Some(t!(
             "Un aviso cuando llega la hora de una tarea",
-            "An alert when a task's time comes"
+            "An alert when a task's time comes",
+            "任务到时间时发出提醒"
         )),
         &mut t.alerts,
     );
-    let l = format!("{} min", t.snooze_min);
+    let l = notchi_core::tf!("{} min", "{} min", "{} 分钟", t.snooze_min);
     stepper_row(
         ui,
         ctl,
         rows[1],
         "set.todo.snooze",
-        t!("Posponer", "Snooze"),
+        t!("Posponer", "Snooze", "稍后提醒"),
         &mut t.snooze_min,
         (1, 60, 5),
         &l,
@@ -1184,18 +1306,34 @@ fn todo(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
 fn about(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel) {
     let c = ctl.c();
     let rows = p.card(ui, ctl, &[RowKind::Plain; 4]);
-    let slot = row(ui, rows[0], None, t!("Versión", "Version"), None, LINK_W, c);
+    let slot = row(ui, rows[0], None, t!("Versión", "Version", "版本"), None, LINK_W, c);
     value_text(ui, slot, env!("CARGO_PKG_VERSION"), c);
-    let slot = row(ui, rows[1], None, t!("Carpeta de datos", "Data folder"), None, LINK_W, c);
-    if link_button(ui, ctl, wid("set.about.data"), slot, t!("Abrir", "Open")) {
+    let slot = row(
+        ui,
+        rows[1],
+        None,
+        t!("Carpeta de datos", "Data folder", "数据文件夹"),
+        None,
+        LINK_W,
+        c,
+    );
+    if link_button(ui, ctl, wid("set.about.data"), slot, t!("Abrir", "Open", "打开")) {
         crate::shell::open(&crate::paths::data_dir().to_string_lossy());
     }
-    let slot = row(ui, rows[2], None, t!("Carpeta de registros", "Logs folder"), None, LINK_W, c);
-    if link_button(ui, ctl, wid("set.about.log"), slot, t!("Abrir", "Open")) {
+    let slot = row(
+        ui,
+        rows[2],
+        None,
+        t!("Carpeta de registros", "Logs folder", "日志文件夹"),
+        None,
+        LINK_W,
+        c,
+    );
+    if link_button(ui, ctl, wid("set.about.log"), slot, t!("Abrir", "Open", "打开")) {
         crate::shell::open(&crate::paths::cache_dir().to_string_lossy());
     }
-    let slot = row(ui, rows[3], None, t!("Licencias", "Licenses"), None, LINK_W, c);
-    if link_button(ui, ctl, wid("set.about.licenses"), slot, t!("Abrir", "Open")) {
+    let slot = row(ui, rows[3], None, t!("Licencias", "Licenses", "许可证"), None, LINK_W, c);
+    if link_button(ui, ctl, wid("set.about.licenses"), slot, t!("Abrir", "Open", "打开")) {
         if let Some(path) = license_file() {
             crate::shell::open(&path.to_string_lossy());
         }

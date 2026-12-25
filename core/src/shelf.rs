@@ -219,11 +219,11 @@ impl Shelf {
 /// Lo que dice la zona de soltar.
 pub fn drop_label(v: DropVerdict) -> Option<String> {
     Some(match v {
-        DropVerdict::Keep(1) => crate::t!("Suelte para guardar 1 elemento", "Drop to keep 1 item").to_string(),
-        DropVerdict::Keep(n) => crate::tf!("Suelte para guardar {n} elementos", "Drop to keep {n} items"),
-        DropVerdict::Room(1) => crate::t!("Cabe 1 más", "Only 1 more fits").to_string(),
-        DropVerdict::Room(k) => crate::tf!("Caben {k} más", "Only {k} more fit"),
-        DropVerdict::Full => crate::t!("El estante está lleno", "The shelf is full").to_string(),
+        DropVerdict::Keep(1) => crate::t!("Suelte para guardar 1 elemento", "Drop to keep 1 item", "拖放以保存 1 项").to_string(),
+        DropVerdict::Keep(n) => crate::tf!("Suelte para guardar {n} elementos", "Drop to keep {n} items", "拖放以保存 {n} 项"),
+        DropVerdict::Room(1) => crate::t!("Cabe 1 más", "Only 1 more fits", "只能再放 1 项").to_string(),
+        DropVerdict::Room(k) => crate::tf!("Caben {k} más", "Only {k} more fit", "只能再放 {k} 项"),
+        DropVerdict::Full => crate::t!("El estante está lleno", "The shelf is full", "置物架已满").to_string(),
         DropVerdict::Nothing => return None,
     })
 }

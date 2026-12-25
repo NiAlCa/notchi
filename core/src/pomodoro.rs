@@ -41,9 +41,9 @@ impl Phase {
     /// El nombre de siempre (el de un ajuste vacío).
     pub fn label(self) -> &'static str {
         match self {
-            Phase::Focus => crate::t!("Concentración", "Focus"),
-            Phase::ShortBreak => crate::t!("Descanso", "Break"),
-            Phase::LongBreak => crate::t!("Descanso largo", "Long break"),
+            Phase::Focus => crate::t!("Concentración", "Focus", "专注"),
+            Phase::ShortBreak => crate::t!("Descanso", "Break", "休息"),
+            Phase::LongBreak => crate::t!("Descanso largo", "Long break", "长休息"),
         }
     }
 
@@ -84,9 +84,9 @@ impl Preset {
 
     pub fn label(self) -> &'static str {
         match self {
-            Preset::Classic => crate::t!("Clásico", "Classic"),
-            Preset::LongBlocks => crate::t!("Bloques largos", "Long blocks"),
-            Preset::ScreenBreak => crate::t!("Pausa de pantalla", "Screen break"),
+            Preset::Classic => crate::t!("Clásico", "Classic", "经典"),
+            Preset::LongBlocks => crate::t!("Bloques largos", "Long blocks", "长时段"),
+            Preset::ScreenBreak => crate::t!("Pausa de pantalla", "Screen break", "屏幕休息"),
         }
     }
 
@@ -101,7 +101,11 @@ impl Preset {
                 0,
                 true,
                 true,
-                [crate::t!("Trabajo", "Work"), crate::t!("Descanse la vista", "Rest your eyes"), ""],
+                [
+                    crate::t!("Trabajo", "Work", "工作"),
+                    crate::t!("Descanse la vista", "Rest your eyes", "让眼睛休息"),
+                    "",
+                ],
             ),
         };
         c.focus_min = focus;

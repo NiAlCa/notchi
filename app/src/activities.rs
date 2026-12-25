@@ -15,9 +15,9 @@ use notchi_core::todo::{fmt_time, Task};
 use notchi_core::water::{fmt_liters, today_ml};
 
 // Textos del aviso "Es la hora" (en español, D111).
-const TIMES_UP: Text = Text::new("Es la hora", "It's time");
-const SNOOZE: Text = Text::new("Posponer", "Snooze");
-const DONE: Text = Text::new("Hecho", "Done");
+const TIMES_UP: Text = Text::new("Es la hora", "It's time", "时间到了");
+const SNOOZE: Text = Text::new("Posponer", "Snooze", "稍后提醒");
+const DONE: Text = Text::new("Hecho", "Done", "完成");
 
 /// Qué contenido lleva cada modo: dos modos con la misma clave comparten
 /// contenido (no hay fundido cruzado entre ellos).
@@ -78,10 +78,8 @@ pub fn draw_equalizer(ui: &mut Ui, c: Point, playing: bool, now: f64) {
 }
 
 // Textos del recordatorio de agua (en español, D111).
-const WATER_TITLE: Text = Text::new("Hora de beber agua", "Time to drink some water");
-const DRINK: Text = Text::new("Beber", "Drink");
-const OF: Text = Text::new("de", "of");
-const TODAY: Text = Text::new("hoy", "today");
+const WATER_TITLE: Text = Text::new("Hora de beber agua", "Time to drink some water", "该喝水了");
+const DRINK: Text = Text::new("Beber", "Drink", "喝水");
 
 /// El recordatorio de agua (D52) sobre el cuerpo de 310×60 dp: gota, "Time
 /// for some water", lo bebido hoy frente al objetivo y Drink.
@@ -94,8 +92,10 @@ pub fn draw_water_peek(ui: &mut Ui, st: &mut AppState, body: Rect) {
         &TextStyle::new(13.0).weight(Weight::Semibold),
     );
     let goal = st.settings.water.goal_ml;
-    let today = format!(
-        "{} {OF} {} {TODAY}",
+    let today = notchi_core::tf!(
+        "{} de {} hoy",
+        "{} of {} today",
+        "今日 {} / {}",
         fmt_liters(today_ml(&st.store.water, &st.local)),
         fmt_liters(goal)
     );
@@ -113,14 +113,14 @@ pub fn draw_water_peek(ui: &mut Ui, st: &mut AppState, body: Rect) {
 }
 
 // Textos de los avisos del sistema (en español, D111).
-const CHARGING: Text = Text::new("Cargando", "Charging");
-const ON_BATTERY: Text = Text::new("Con batería", "On battery");
-const CONNECTED: Text = Text::new("Conectado", "Connected");
-const NO_INTERNET: Text = Text::new("Sin Internet", "No internet");
-const CONNECTION_LOST: Text = Text::new("Conexión perdida", "Connection lost");
-const BACK_ONLINE: Text = Text::new("Conectado de nuevo", "Back online");
-const ETHERNET: Text = Text::new("Ethernet", "Ethernet");
-const LOW_BATTERY_TEXT: Text = Text::new("Batería baja", "Low battery");
+const CHARGING: Text = Text::new("Cargando", "Charging", "充电中");
+const ON_BATTERY: Text = Text::new("Con batería", "On battery", "使用电池");
+const CONNECTED: Text = Text::new("Conectado", "Connected", "已连接");
+const NO_INTERNET: Text = Text::new("Sin Internet", "No internet", "无网络连接");
+const CONNECTION_LOST: Text = Text::new("Conexión perdida", "Connection lost", "连接已断开");
+const BACK_ONLINE: Text = Text::new("Conectado de nuevo", "Back online", "已重新连接");
+const ETHERNET: Text = Text::new("Ethernet", "Ethernet", "以太网");
+const LOW_BATTERY_TEXT: Text = Text::new("Batería baja", "Low battery", "电量不足");
 
 /// El icono de un tipo de dispositivo.
 pub fn device_icon(kind: notchi_core::devices::DeviceKind) -> Icon {
@@ -214,9 +214,9 @@ pub fn draw_system_peek(ui: &mut Ui, body: Rect, kind: &PeekKind) {
 }
 
 // Textos de los HUDs (en español, D111).
-const MUTE: Text = Text::new("Silencio", "Mute");
-const CAPS_ON: Text = Text::new("Bloq Mayús activado", "Caps Lock on");
-const CAPS_OFF: Text = Text::new("Bloq Mayús desactivado", "Caps Lock off");
+const MUTE: Text = Text::new("Silencio", "Mute", "静音");
+const CAPS_ON: Text = Text::new("Bloq Mayús activado", "Caps Lock on", "大写锁定已开启");
+const CAPS_OFF: Text = Text::new("Bloq Mayús desactivado", "Caps Lock off", "大写锁定已关闭");
 
 /// El texto principal de un HUD: el nivel, "Mute", Bloq Mayús o el nombre
 /// corto del idioma.
@@ -326,10 +326,10 @@ pub fn draw_task_peek(ui: &mut Ui, st: &mut AppState, body: Rect, id: u64) {
     }
 }
 
-const ASK_TITLE: Text = Text::new("¿Iniciar con Windows?", "Start with Windows?");
-const ASK_SUB: Text = Text::new("Se cambia en Configuración", "Change it in Settings");
-const ASK_NO: Text = Text::new("No", "No");
-const ASK_YES: Text = Text::new("Sí", "Yes");
+const ASK_TITLE: Text = Text::new("¿Iniciar con Windows?", "Start with Windows?", "随 Windows 启动？");
+const ASK_SUB: Text = Text::new("Se cambia en Configuración", "Change it in Settings", "可在设置中更改");
+const ASK_NO: Text = Text::new("No", "No", "否");
+const ASK_YES: Text = Text::new("Sí", "Yes", "是");
 
 /// La pregunta de arranque con Windows (D148), 310×60 como los demás avisos:
 /// el rayo, la pregunta y No y Sí. Nada se escribe en la clave Run hasta que

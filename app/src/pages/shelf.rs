@@ -13,18 +13,22 @@ use notchi_core::shelf::{drop_label, fmt_size, path_name, DropVerdict, ItemKind,
 use notchi_core::shelf_layout::{card_rect, close_rect, max_scroll, scroll_by, thumb_rect, visible_range, STRIP, TOP_ROW, VISIBLE};
 
 // Textos de la interfaz.
-const ONE_ITEM: Text = Text::new("1 elemento", "1 item");
-const ITEMS: Text = Text::new("elementos", "items");
-const SELECT: Text = Text::new("Elegir", "Select");
-const CLEAR: Text = Text::new("Quitar todo", "Remove all");
-const SURE: Text = Text::new("¿Seguro?", "Sure?");
-const SELECTED: Text = Text::new("elegidos", "selected");
-const SELECTED_ONE: Text = Text::new("elegido", "selected");
-const REMOVE: Text = Text::new("Quitar", "Remove");
-const DONE: Text = Text::new("Hecho", "Done");
-const FOLDER: Text = Text::new("Carpeta", "Folder");
-const MISSING: Text = Text::new("No está", "Missing");
-const EMPTY: Text = Text::new("Suelte aquí archivos o carpetas", "Drop files or folders here");
+const ONE_ITEM: Text = Text::new("1 elemento", "1 item", "1 项");
+const ITEMS: Text = Text::new("elementos", "items", "项");
+const SELECT: Text = Text::new("Elegir", "Select", "选择");
+const CLEAR: Text = Text::new("Quitar todo", "Remove all", "全部移除");
+const SURE: Text = Text::new("¿Seguro?", "Sure?", "确定？");
+const SELECTED: Text = Text::new("elegidos", "selected", "项已选择");
+const SELECTED_ONE: Text = Text::new("elegido", "selected", "项已选择");
+const REMOVE: Text = Text::new("Quitar", "Remove", "移除");
+const DONE: Text = Text::new("Hecho", "Done", "完成");
+const FOLDER: Text = Text::new("Carpeta", "Folder", "文件夹");
+const MISSING: Text = Text::new("No está", "Missing", "已丢失");
+const EMPTY: Text = Text::new(
+    "Suelte aquí archivos o carpetas",
+    "Drop files or folders here",
+    "将文件或文件夹拖放到这里",
+);
 
 /// Lo que hay que mover el puntero con una tarjeta pulsada para empezar a
 /// sacarla (como al arrastrar una tarea en el planificador, D74).

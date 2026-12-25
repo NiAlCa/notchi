@@ -13,12 +13,12 @@ use notchi_core::geom::{palette, Color, Rect};
 use notchi_core::i18n::Text;
 
 // Textos de la interfaz.
-const EMPTY: Text = Text::new("Todavía no se ha copiado nada", "Nothing copied yet");
-const ONE: Text = Text::new("1 copiado", "1 copied");
-const MANY: Text = Text::new("copiados", "copied");
-const COPIED: Text = Text::new("Copiado", "Copied");
-const CLEAR: Text = Text::new("Borrar todo", "Clear all");
-const SURE: Text = Text::new("¿Seguro?", "Sure?");
+const EMPTY: Text = Text::new("Todavía no se ha copiado nada", "Nothing copied yet", "还没有复制任何内容");
+const ONE: Text = Text::new("1 copiado", "1 copied", "已复制 1 项");
+const MANY: Text = Text::new("copiados", "copied", "项已复制");
+const COPIED: Text = Text::new("Copiado", "Copied", "已复制");
+const CLEAR: Text = Text::new("Borrar todo", "Clear all", "全部清除");
+const SURE: Text = Text::new("¿Seguro?", "Sure?", "确定？");
 
 /// La fila de arriba y la lista, relativas al cuerpo (las del Shelf).
 const TOP_ROW: Rect = Rect::new(40.0, 36.0, 340.0, 18.0);

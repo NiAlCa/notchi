@@ -789,6 +789,7 @@ struct LayoutKey {
     line: u32,
     w: u32,
     h: u32,
+    lang: notchi_core::i18n::Lang,
 }
 
 const PREMUL_BGRA: D2D1_PIXEL_FORMAT = D2D1_PIXEL_FORMAT {
@@ -1676,6 +1677,7 @@ impl Gfx {
             line: st.line.to_bits(),
             w: w.to_bits(),
             h: h.to_bits(),
+            lang: notchi_core::i18n::lang(),
         };
         let frame = self.frame_no;
         if let Some((l, used)) = self.layouts.get_mut(&key).and_then(|t| t.get_mut(s)) {

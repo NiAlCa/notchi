@@ -65,11 +65,11 @@ impl Repeat {
     /// Cómo se llama en el editor.
     pub fn label(self) -> &'static str {
         match self {
-            Repeat::Never => crate::t!("Nunca", "Never"),
-            Repeat::Daily => crate::t!("Cada día", "Every day"),
-            Repeat::Weekdays => crate::t!("Entre semana", "Weekdays"),
-            Repeat::Weekly => crate::t!("Cada semana", "Every week"),
-            Repeat::Monthly => crate::t!("Cada mes", "Every month"),
+            Repeat::Never => crate::t!("Nunca", "Never", "从不"),
+            Repeat::Daily => crate::t!("Cada día", "Every day", "每天"),
+            Repeat::Weekdays => crate::t!("Entre semana", "Weekdays", "工作日"),
+            Repeat::Weekly => crate::t!("Cada semana", "Every week", "每周"),
+            Repeat::Monthly => crate::t!("Cada mes", "Every month", "每月"),
         }
     }
 }
@@ -188,7 +188,7 @@ impl Default for Todo {
 fn personal() -> TodoList {
     TodoList {
         id: 1,
-        name: "Personal".into(),
+        name: crate::t!("Personal", "Personal", "个人").into(),
         color: ListColor::Violet,
     }
 }
@@ -820,17 +820,18 @@ const MONTHS_EN: [&str; 12] = [
     "December",
 ];
 const MONTHS_SHORT_EN: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-fn en() -> bool {
-    crate::i18n::is_en()
-}
+const WEEKDAYS_ZH: [&str; 7] = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+const WEEKDAYS_SHORT_ZH: [&str; 7] = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const MONTHS_ZH: [&str; 12] = [
+    "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月",
+];
 
 fn month_name(month: u8) -> &'static str {
     let i = (month.clamp(1, 12) - 1) as usize;
-    if en() {
-        MONTHS_EN[i]
-    } else {
-        MONTHS[i]
+    match crate::i18n::lang() {
+        crate::i18n::Lang::Es => MONTHS[i],
+        crate::i18n::Lang::En => MONTHS_EN[i],
+        crate::i18n::Lang::Zh => MONTHS_ZH[i],
     }
 }
 
@@ -841,71 +842,77 @@ pub fn fmt_time(min: u16) -> String {
 
 /// La fecha de una atrasada: `"ayer"`, `"lun 26"` en la última semana,
 /// si no `"12 oct"` (con el año si es otro). En inglés, `"yesterday"`,
-/// `"Mon 26"`, `"Oct 12"` y `"Oct 12, 2025"`.
+/// `"Mon 26"`, `"Oct 12"` y `"Oct 12, 2025"`. En chino, `"昨天"`,
+/// `"26日 周一"`, `"10月12日"` y `"2025年10月12日"`.
 pub fn fmt_due(date: Date, today: Date) -> String {
     let ago = today.days() - date.days();
     let (d, m) = (date.day, month_short(date.month));
     if ago == 1 {
-        crate::t!("ayer", "yesterday").into()
+        crate::t!("ayer", "yesterday", "昨天").into()
     } else if (-6..=6).contains(&ago) {
-        format!("{} {d}", weekday_short(date))
+        let w = weekday_short(date);
+        crate::tf!("{w} {d}", "{w} {d}", "{d}日 {w}")
     } else if date.year == today.year {
-        crate::tf!("{d} {m}", "{m} {d}")
+        crate::tf!("{d} {m}", "{m} {d}", "{m}{d}日")
     } else {
         let y = date.year;
-        crate::tf!("{d} {m} {y}", "{m} {d}, {y}")
+        crate::tf!("{d} {m} {y}", "{m} {d}, {y}", "{y}年{m}{d}日")
     }
 }
 
 /// El día de una tarea en el editor: `"Hoy"`, `"Mañana"`, `"Ayer"`, si no
 /// `"vie 30 oct"` (con el año si es otro). En inglés, `"Today"`,
 /// `"Tomorrow"`, `"Yesterday"` y `"Fri, Oct 30"` (`"Fri, Oct 30, 2025"`).
+/// En chino, `"今天"`, `"明天"`, `"昨天"` y `"10月30日 周五"`
+/// (`"2027年1月1日 周五"`).
 pub fn fmt_day(date: Date, today: Date) -> String {
     match date.days() - today.days() {
-        0 => crate::t!("Hoy", "Today").into(),
-        1 => crate::t!("Mañana", "Tomorrow").into(),
-        -1 => crate::t!("Ayer", "Yesterday").into(),
+        0 => crate::t!("Hoy", "Today", "今天").into(),
+        1 => crate::t!("Mañana", "Tomorrow", "明天").into(),
+        -1 => crate::t!("Ayer", "Yesterday", "昨天").into(),
         _ => {
             let (w, d, m) = (weekday_short(date), date.day, month_short(date.month));
-            let s = crate::tf!("{w} {d} {m}", "{w}, {m} {d}");
             if date.year == today.year {
-                s
+                crate::tf!("{w} {d} {m}", "{w}, {m} {d}", "{m}{d}日 {w}")
             } else {
                 let y = date.year;
-                crate::tf!("{s} {y}", "{s}, {y}")
+                crate::tf!("{w} {d} {m} {y}", "{w}, {m} {d}, {y}", "{y}年{m}{d}日 {w}")
             }
         }
     }
 }
 
-/// El encabezado del día elegido: `"Miércoles 28"`.
+/// El encabezado del día elegido: `"Miércoles 28"` (`"28日 星期三"` en chino).
 pub fn fmt_heading(date: Date) -> String {
-    format!("{} {}", capitalized(weekday_name(date)), date.day)
+    let w = capitalized(weekday_name(date));
+    let d = date.day;
+    crate::tf!("{w} {d}", "{w} {d}", "{d}日 {w}")
 }
 
-/// El título del calendario: `"Octubre de 2026"` (`"October 2026"`).
+/// El título del calendario: `"Octubre de 2026"` (`"October 2026"`,
+/// `"2026年10月"` en chino).
 pub fn fmt_month(year: i32, month: u8) -> String {
     let m = capitalized(month_name(month));
-    crate::tf!("{m} de {year}", "{m} {year}")
+    crate::tf!("{m} de {year}", "{m} {year}", "{year}年{m}")
 }
 
-/// La abreviatura de un día: `"mié"` (`"Wed"`).
+/// La abreviatura de un día: `"mié"` (`"Wed"`, `"周三"` en chino).
 pub fn weekday_short(date: Date) -> &'static str {
     let i = date.weekday() as usize % 7;
-    if en() {
-        WEEKDAYS_SHORT_EN[i]
-    } else {
-        WEEKDAYS_SHORT[i]
+    match crate::i18n::lang() {
+        crate::i18n::Lang::Es => WEEKDAYS_SHORT[i],
+        crate::i18n::Lang::En => WEEKDAYS_SHORT_EN[i],
+        crate::i18n::Lang::Zh => WEEKDAYS_SHORT_ZH[i],
     }
 }
 
-/// La abreviatura de un mes (1 a 12): `"oct"` (`"Oct"`).
+/// La abreviatura de un mes (1 a 12): `"oct"` (`"Oct"`, `"10月"` en chino).
 pub fn month_short(month: u8) -> &'static str {
     let i = (month.clamp(1, 12) - 1) as usize;
-    if en() {
-        MONTHS_SHORT_EN[i]
-    } else {
-        MONTHS_SHORT[i]
+    match crate::i18n::lang() {
+        crate::i18n::Lang::Es => MONTHS_SHORT[i],
+        crate::i18n::Lang::En => MONTHS_SHORT_EN[i],
+        crate::i18n::Lang::Zh => MONTHS_ZH[i],
     }
 }
 
@@ -915,13 +922,13 @@ pub fn capitalized(s: &str) -> String {
     chars.next().map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }
 
-/// `"miércoles"` (`"Wednesday"`).
+/// `"miércoles"` (`"Wednesday"`, `"星期三"` en chino).
 pub fn weekday_name(date: Date) -> &'static str {
     let i = date.weekday() as usize % 7;
-    if en() {
-        WEEKDAYS_EN[i]
-    } else {
-        WEEKDAYS[i]
+    match crate::i18n::lang() {
+        crate::i18n::Lang::Es => WEEKDAYS[i],
+        crate::i18n::Lang::En => WEEKDAYS_EN[i],
+        crate::i18n::Lang::Zh => WEEKDAYS_ZH[i],
     }
 }
 
@@ -1935,5 +1942,24 @@ mod tests {
         assert_eq!(fmt_day(day(2026, 10, 30), t), "Fri, Oct 30");
         assert_eq!(fmt_day(day(2027, 1, 1), t), "Fri, Jan 1, 2027");
         assert_eq!(Repeat::Weekdays.label(), "Weekdays");
+    }
+
+    #[test]
+    fn dates_read_naturally_in_chinese() {
+        let _zh = crate::i18n::scoped(crate::i18n::Lang::Zh);
+        let t = today();
+        assert_eq!(fmt_heading(t), "28日 星期三");
+        assert_eq!(fmt_month(2026, 10), "2026年10月");
+        assert_eq!(weekday_name(t), "星期三");
+        assert_eq!(fmt_due(day(2026, 10, 27), t), "昨天");
+        assert_eq!(fmt_due(day(2026, 10, 26), t), "26日 周一");
+        assert_eq!(fmt_due(day(2026, 9, 12), t), "9月12日");
+        assert_eq!(fmt_due(day(2025, 10, 12), t), "2025年10月12日");
+        assert_eq!(fmt_day(t, t), "今天");
+        assert_eq!(fmt_day(day(2026, 10, 29), t), "明天");
+        assert_eq!(fmt_day(day(2026, 10, 27), t), "昨天");
+        assert_eq!(fmt_day(day(2026, 10, 30), t), "10月30日 周五");
+        assert_eq!(fmt_day(day(2027, 1, 1), t), "2027年1月1日 周五");
+        assert_eq!(Repeat::Weekdays.label(), "工作日");
     }
 }

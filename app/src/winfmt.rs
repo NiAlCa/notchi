@@ -36,6 +36,7 @@ fn locale() -> PCWSTR {
         _ if ui == user => USER_LOCALE,
         Lang::En => windows::core::w!("en-US"),
         Lang::Es => windows::core::w!("es-ES"),
+        Lang::Zh => windows::core::w!("zh-CN"),
     }
 }
 
@@ -155,10 +156,20 @@ fn format_date_long(t: &LocalDateTime, f: DateFormat) -> String {
     };
     let made = match f {
         DateFormat::Full => match (get(windows::core::w!("dddd")), month_day()) {
+            (Some(w), Some(m)) if i18n::lang() == Lang::Zh => Some(format!("{m} {w}")),
             (Some(w), Some(m)) => Some(format!("{w}, {m}")),
             (_, m) => m,
         },
-        DateFormat::Short => get(windows::core::w!("ddd d MMM")),
+        DateFormat::Short => {
+            if i18n::lang() == Lang::Zh {
+                match (month_day(), get(windows::core::w!("ddd"))) {
+                    (Some(m), Some(w)) => Some(format!("{m} {w}")),
+                    (m, _) => m,
+                }
+            } else {
+                get(windows::core::w!("ddd d MMM"))
+            }
+        }
         DateFormat::DayMonth => month_day(),
         DateFormat::Numeric => None,
     };
@@ -183,13 +194,17 @@ fn format_time(t: &LocalDateTime, f: TimeFormat) -> String {
             let tt = plain(windows::core::w!("tt")).filter(|s| !s.trim().is_empty());
             let tt = tt.unwrap_or_else(|| {
                 if t.hour < 12 {
-                    notchi_core::t!("a. m.", "AM")
+                    notchi_core::t!("a. m.", "AM", "上午")
                 } else {
-                    notchi_core::t!("p. m.", "PM")
+                    notchi_core::t!("p. m.", "PM", "下午")
                 }
                 .to_string()
             });
-            format!("{hm} {tt}")
+            if i18n::lang() == Lang::Zh {
+                format!("{tt} {hm}")
+            } else {
+                format!("{hm} {tt}")
+            }
         }
     }
 }
@@ -275,5 +290,26 @@ mod tests {
         let s = date_short(&t);
         assert!(s.contains("27"), "{s}");
         assert!(s.contains("26"), "{s}");
+    }
+
+    #[test]
+    fn chinese_date_and_time_formats() {
+        let _zh = i18n::scoped(Lang::Zh);
+        let t = LocalDateTime {
+            year: 2026,
+            month: 11,
+            day: 3,
+            hour: 18,
+            minute: 55,
+            second: 0,
+        };
+        let full = date_long(&t, DateFormat::Full);
+        assert!(full.contains("11月3日") && full.contains("星期二"), "{full}");
+        let short = date_long(&t, DateFormat::Short);
+        assert!(short.contains("11月3日") && short.contains("周二"), "{short}");
+        let day_month = date_long(&t, DateFormat::DayMonth);
+        assert!(day_month.contains("11月3日"), "{day_month}");
+        let h12 = time_short(&t, TimeFormat::H12);
+        assert_eq!(h12, "下午 6:55");
     }
 }

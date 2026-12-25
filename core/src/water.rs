@@ -136,11 +136,11 @@ impl ReminderQueue {
 pub fn fmt_liters(ml: u32) -> String {
     let s = format!("{:.2}", ml as f64 / 1000.0);
     let s = s.trim_end_matches('0').trim_end_matches('.');
-    // Coma decimal en español, punto en inglés (D111, D147).
-    if crate::i18n::is_en() {
-        format!("{s} L")
-    } else {
+    // Coma decimal en español, punto en inglés y chino (D111, D147).
+    if crate::i18n::lang() == crate::i18n::Lang::Es {
         format!("{} L", s.replace('.', ","))
+    } else {
+        format!("{s} L")
     }
 }
 
@@ -326,6 +326,13 @@ mod tests {
     #[test]
     fn liters_use_a_decimal_point_in_english() {
         let _en = crate::i18n::scoped(crate::i18n::Lang::En);
+        assert_eq!(fmt_liters(1500), "1.5 L");
+        assert_eq!(fmt_liters(250), "0.25 L");
+    }
+
+    #[test]
+    fn liters_use_a_decimal_point_in_chinese() {
+        let _zh = crate::i18n::scoped(crate::i18n::Lang::Zh);
         assert_eq!(fmt_liters(1500), "1.5 L");
         assert_eq!(fmt_liters(250), "0.25 L");
     }

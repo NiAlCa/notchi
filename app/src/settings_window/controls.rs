@@ -29,8 +29,8 @@ const BTN_R: f32 = 4.0;
 /// Alto de los botones, las listas y el contador.
 const BTN_H: f32 = 32.0;
 /// Lo que dice el interruptor a su izquierda.
-const ON: Text = Text::new("Activado", "On");
-const OFF: Text = Text::new("Desactivado", "Off");
+const ON: Text = Text::new("Activado", "On", "开启");
+const OFF: Text = Text::new("Desactivado", "Off", "关闭");
 /// Ancho que reserva el texto del interruptor.
 pub const SWITCH_LABEL_W: f32 = 84.0;
 

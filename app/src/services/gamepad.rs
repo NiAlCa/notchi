@@ -8,7 +8,7 @@ use notchi_core::i18n::Text;
 use windows::Gaming::Input::{Gamepad, RawGameController};
 use windows::System::Power::BatteryStatus;
 
-const NAME: Text = Text::new("Mando de Xbox", "Xbox controller");
+const NAME: Text = Text::new("Mando de Xbox", "Xbox controller", "Xbox 手柄");
 
 /// Una lectura por mando conectado que da su batería.
 pub fn read_all() -> Vec<DeviceReading> {

@@ -88,20 +88,24 @@ pub fn menu_items(s: &Settings, autostart: Option<bool>) -> Vec<MenuItem> {
     let on = autostart.unwrap_or(s.autostart);
     vec![
         item(
-            notchi_core::t!("Configuración\u{2026}", "Settings\u{2026}"),
+            notchi_core::t!("Configuración\u{2026}", "Settings\u{2026}", "设置…"),
             MenuCmd::Settings,
             false,
         ),
         MenuItem::Separator,
         item(
-            notchi_core::t!("Iniciar con Windows", "Start with Windows"),
+            notchi_core::t!("Iniciar con Windows", "Start with Windows", "随 Windows 启动"),
             MenuCmd::Autostart(!on),
             on,
         ),
-        item(notchi_core::t!("Mascota", "Mascot"), MenuCmd::Mascot(!s.mascot), s.mascot),
-        item(notchi_core::t!("Minimalista", "Minimal"), MenuCmd::Minimal(!s.minimal), s.minimal),
+        item(notchi_core::t!("Mascota", "Mascot", "吉祥物"), MenuCmd::Mascot(!s.mascot), s.mascot),
+        item(
+            notchi_core::t!("Minimalista", "Minimal", "极简"),
+            MenuCmd::Minimal(!s.minimal),
+            s.minimal,
+        ),
         MenuItem::Separator,
-        item(notchi_core::t!("Salir", "Quit"), MenuCmd::Exit, false),
+        item(notchi_core::t!("Salir", "Quit", "退出"), MenuCmd::Exit, false),
     ]
 }
 
