@@ -322,6 +322,9 @@ pub struct HudToggles {
     pub brightness: bool,
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub caps_lock: bool,
+    /// El HUD de dispositivo de salida nuevo (arranca como hoy: sin HUD).
+    #[serde(deserialize_with = "or_bool::<_, false>")]
+    pub output: bool,
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub language: bool,
 }
@@ -332,6 +335,7 @@ impl Default for HudToggles {
             volume: true,
             brightness: true,
             caps_lock: true,
+            output: false,
             language: true,
         }
     }
@@ -591,8 +595,8 @@ pub const MASCOT_AFTER_OPTIONS: [u32; 4] = [30, 60, 90, 180];
 pub struct ServiceNeeds {
     /// Las sesiones multimedia: la página Música o el ecualizador.
     pub media: bool,
-    /// El volumen maestro (Core Audio): el HUD de volumen o la página Música
-    /// (su control de volumen) (O29).
+    /// El volumen maestro (Core Audio): el HUD de volumen o el de salida, o
+    /// la página Música (su control de volumen) (O29).
     pub audio: bool,
     /// Pedir letras a LRCLIB.
     pub lyrics: bool,
@@ -613,7 +617,7 @@ pub struct ServiceNeeds {
 pub fn needs(s: &Settings) -> ServiceNeeds {
     ServiceNeeds {
         media: s.pages.music || s.equalizer,
-        audio: s.huds.volume || s.pages.music,
+        audio: s.huds.volume || s.pages.music || s.huds.output,
         lyrics: s.pages.music && s.lyrics_online,
         bluetooth: s.notices.headphones || s.devices.enabled,
         network: s.notices.network,
@@ -774,6 +778,7 @@ mod tests {
         assert_eq!(s.monitor, MonitorChoice::Primary);
         assert_eq!(s.language, Language::En);
         assert!(!s.lyrics_mode);
+        assert!(!s.huds.output, "el HUD de salida arranca apagado: hoy no existe");
     }
 
     #[test]
@@ -1019,6 +1024,8 @@ b	c"
         assert!(needs(&v).audio, "la página Música tiene su volumen");
         v.pages.music = false;
         assert!(!needs(&v).audio, "sin HUD ni Música, sin servicio de volumen");
+        v.huds.output = true;
+        assert!(needs(&v).audio, "el HUD de salida enciende el servicio por su cuenta");
     }
 
     #[test]

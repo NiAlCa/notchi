@@ -1619,6 +1619,12 @@ impl App {
                     });
                 }
             }
+            AppEvent::OutputDevice(name) => {
+                let name = name.trim().to_string();
+                if !name.is_empty() {
+                    self.offer_hud(HudKind::Output(name));
+                }
+            }
             AppEvent::Autostart(on) => {
                 // La primera lectura decide si se pregunta (D148).
                 let first = self.st.autostart.is_none();
@@ -4224,6 +4230,7 @@ fn hud_tag(k: &HudKind) -> HudTag {
         HudKind::Volume { .. } => HudTag::Volume,
         HudKind::Brightness(_) => HudTag::Brightness,
         HudKind::CapsLock(_) => HudTag::CapsLock,
+        HudKind::Output(_) => HudTag::Output,
         HudKind::Language { .. } => HudTag::Language,
     }
 }
@@ -4234,6 +4241,7 @@ fn hud_allowed(k: &HudKind, s: &Settings) -> bool {
         HudKind::Volume { .. } => s.huds.volume,
         HudKind::Brightness(_) => s.huds.brightness,
         HudKind::CapsLock(_) => s.huds.caps_lock,
+        HudKind::Output(_) => s.huds.output,
         HudKind::Language { .. } => s.huds.language,
     }
 }
@@ -4323,6 +4331,7 @@ fn hud_log(k: &HudKind) -> String {
         HudKind::Volume { level, .. } => format!("volume {level}"),
         HudKind::Brightness(n) => format!("brightness {n}"),
         HudKind::CapsLock(on) => format!("caps {}", if *on { "on" } else { "off" }),
+        HudKind::Output(_) => "output".to_string(),
         HudKind::Language { short, .. } => format!("language {short}"),
     }
 }

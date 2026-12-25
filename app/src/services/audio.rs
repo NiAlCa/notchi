@@ -7,8 +7,9 @@
 //! duplicados y dispositivos viejos, y envía `AppEvent::Volume`.
 //! Los cambios de dispositivo por defecto llegan por [`DeviceClient`], que
 //! solo despierta al hilo; el hilo se vuelve a enlazar al dispositivo nuevo
-//! (Core Audio prohíbe (des)registrar desde sus propias devoluciones) e
-//! informa de su estado. `set_volume` viaja por el mismo canal.
+//! (Core Audio prohíbe (des)registrar desde sus propias devoluciones), informa
+//! de su estado y manda su nombre para el HUD de salida. `set_volume` viaja
+//! por el mismo canal.
 //!
 //! Coste en reposo: el hilo duerme en un `recv` bloqueante; nada sondea.
 
@@ -18,13 +19,17 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::Duration;
 use windows::core::{implement, Result, PCWSTR};
+use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::E_FAIL;
 use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl};
 use windows::Win32::Media::Audio::{
     eConsole, eMultimedia, eRender, EDataFlow, ERole, IMMDevice, IMMDeviceEnumerator, IMMNotificationClient, IMMNotificationClient_Impl,
     MMDeviceEnumerator, AUDCLNT_E_DEVICE_INVALIDATED, AUDIO_VOLUME_NOTIFICATION_DATA, DEVICE_STATE,
 };
-use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED};
+use windows::Win32::System::Com::StructuredStorage::PropVariantToStringAlloc;
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ,
+};
 use windows::Win32::UI::Shell::PropertiesSystem::PROPERTYKEY;
 
 /// Cuánto espera `Drop` a que el hilo se desregistre antes de soltarlo.
@@ -245,6 +250,8 @@ impl Drop for ComApartment {
 /// registrado) exactamente lo que dura este enlace.
 struct Binding {
     id: String,
+    /// El nombre del dispositivo tal como lo enseña Windows.
+    name: String,
     volume: IAudioEndpointVolume,
     callback: IAudioEndpointVolumeCallback,
 }
@@ -335,7 +342,15 @@ fn worker(sink: EventSink, rx: Receiver<Msg>, client_tx: Sender<Msg>) {
                 if shutdown {
                     break;
                 }
+                let before = binding.as_ref().map(|b| b.id.clone());
                 binding = rebind(&enumerator, &gate, binding);
+                // Solo si de verdad es otro dispositivo (no la repetición por
+                // rol ni el mismo que sigue vivo): su nombre, al HUD.
+                if let Some(b) = &binding {
+                    if before.as_deref() != Some(b.id.as_str()) && !b.name.is_empty() {
+                        gate.sink.send(AppEvent::OutputDevice(b.name.clone()));
+                    }
+                }
             }
         }
     }
@@ -404,7 +419,34 @@ fn bind(device: &IMMDevice, id: String, gate: &Arc<Gate>, generation: u32) -> Re
     }
     .into();
     unsafe { volume.RegisterControlChangeNotify(&callback)? };
-    Ok(Binding { id, volume, callback })
+    let name = device_name(device);
+    Ok(Binding {
+        id,
+        name,
+        volume,
+        callback,
+    })
+}
+
+/// El nombre del dispositivo ("" si no se puede leer). Es lo que enseña el
+/// HUD de salida al cambiar de altavoz o auriculares.
+fn device_name(device: &IMMDevice) -> String {
+    let Ok(store) = (unsafe { device.OpenPropertyStore(STGM_READ) }) else {
+        return String::new();
+    };
+    let Ok(value) = (unsafe { store.GetValue(&PKEY_Device_FriendlyName) }) else {
+        return String::new();
+    };
+    match unsafe { PropVariantToStringAlloc(&value) } {
+        Ok(p) if !p.is_null() => {
+            // SAFETY: PropVariantToStringAlloc reserva con CoTaskMemAlloc una
+            // cadena terminada en NUL que es nuestra y se libera una vez.
+            let name = unsafe { p.to_string() }.unwrap_or_default();
+            unsafe { CoTaskMemFree(Some(p.0 as *const _)) };
+            name.trim().to_string()
+        }
+        _ => String::new(),
+    }
 }
 
 /// El id del dispositivo ("" si no se puede leer).

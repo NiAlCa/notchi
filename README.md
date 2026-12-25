@@ -71,7 +71,7 @@ Type a task and press Enter. Open the planner to see the month, drag a task to a
 
 ### It tells you, then leaves
 
-Headphones, charger, low battery, a task that is due, water, Internet lost and back; and small displays for volume, brightness, Caps Lock and keyboard language. Turn off the ones you don't want.
+Headphones, charger, low battery, a task that is due, water, Internet lost and back; and small displays for volume, brightness, Caps Lock, keyboard language and the new audio output device. Turn off the ones you don't want.
 
 <p align="center"><img src=".github/readme/notices-en.webp" width="830" alt="Six notices: headphones connected, charging, low mouse battery, a task due, time to drink water and the volume"></p>
 
@@ -101,7 +101,7 @@ Five styles, from solid black to liquid glass, plus one that follows Rusty Files
 | **Display** | Which display shows the notch, or follow the main one · its size |
 | **Appearance** | Style, and for the glass ones their blur, transparency, edge, colour and shadow · minimal · date and time format · hide in screenshots, screen sharing and full screen |
 | **Pages** | Turn each page on or off and change their order · keep the clipboard history after closing |
-| **Notifications and HUD** | Charger, headphones and Internet · volume, brightness, Caps Lock and keyboard language |
+| **Notifications and HUD** | Charger, headphones and Internet · volume, output device, brightness, Caps Lock and keyboard language |
 | **Devices** | Read wireless batteries · show them in the bar · low battery alert and its threshold |
 | **Mascot** | Whether Bolitas appears, and after how long |
 | **Music & video** | Synced lyrics · equalizer and video thumbnail on the closed notch |

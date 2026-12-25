@@ -794,7 +794,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         &mut n.network,
     );
     p.header(ui, ctl, "HUD");
-    let rows = p.card(ui, ctl, &[RowKind::Plain; 4]);
+    let rows = p.card(ui, ctl, &[RowKind::Plain; 5]);
     let h = &mut s.huds;
     switch_row(
         ui,
@@ -810,6 +810,16 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ui,
         ctl,
         rows[1],
+        "set.h.output",
+        Some((Icon::Headphones, Color::hex(0x0A84FF))),
+        t!("Dispositivo de salida", "Output device"),
+        None,
+        &mut h.output,
+    );
+    switch_row(
+        ui,
+        ctl,
+        rows[2],
         "set.h.brightness",
         Some((Icon::Sun, Color::hex(0xFF9F0A))),
         t!("Brillo", "Brightness"),
@@ -819,7 +829,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     switch_row(
         ui,
         ctl,
-        rows[2],
+        rows[3],
         "set.h.caps",
         Some((Icon::CapsLock, Color::hex(0x8E8E93))),
         t!("Bloq Mayús", "Caps Lock"),
@@ -829,7 +839,7 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     switch_row(
         ui,
         ctl,
-        rows[3],
+        rows[4],
         "set.h.language",
         Some((Icon::Keyboard, Color::hex(0x8E8E93))),
         t!("Idioma del teclado", "Keyboard language"),

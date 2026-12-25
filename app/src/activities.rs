@@ -227,6 +227,7 @@ pub fn hud_value(k: &HudKind) -> String {
         HudKind::CapsLock(true) => CAPS_ON.to_string(),
         HudKind::CapsLock(false) => CAPS_OFF.to_string(),
         HudKind::Language { short, .. } => short.clone(),
+        HudKind::Output(name) => name.clone(),
     }
 }
 
@@ -273,6 +274,16 @@ pub fn draw_hud(ui: &mut Ui, body: Rect, k: &HudKind) {
             ui.c.fill_rrect(pill, 9.0, bg);
             ui.c.icon(Icon::CapsLock, Rect::from_center(pill.center(), 13.0, 13.0), ink);
             ui.c.text(&value, Rect::new(pill.x + pill_w + 8.0, body.y, tw + 2.0, body.h), &st);
+        }
+        HudKind::Output(_) => {
+            let st = TextStyle::new(13.0).weight(Weight::Semibold);
+            ui.c.icon(
+                Icon::Headphones,
+                Rect::from_center(Point::new(body.x + 22.0, cy), 16.0, 16.0),
+                palette::TEXT,
+            );
+            // El nombre entero si cabe; si no, DirectWrite lo corta con puntos.
+            ui.c.text(&value, Rect::new(body.x + 40.0, body.y, body.w - 52.0, body.h), &st);
         }
         HudKind::Language { layout, .. } => {
             let st = TextStyle::new(13.0).weight(Weight::Semibold);
@@ -522,6 +533,10 @@ mod tests {
         assert_eq!(hud_value(&HudKind::Brightness(70)), "70");
         assert_eq!(hud_value(&HudKind::CapsLock(true)), "Bloq Mayús activado");
         assert_eq!(hud_value(&HudKind::CapsLock(false)), "Bloq Mayús desactivado");
+        assert_eq!(
+            hud_value(&HudKind::Output("Altavoces (Realtek(R) Audio)".into())),
+            "Altavoces (Realtek(R) Audio)"
+        );
         let lang = HudKind::Language {
             short: "SPA".into(),
             layout: "Spanish".into(),

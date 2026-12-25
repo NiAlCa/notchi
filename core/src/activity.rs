@@ -9,6 +9,7 @@ pub enum HudTag {
     Volume,
     Brightness,
     CapsLock,
+    Output,
     Language,
 }
 

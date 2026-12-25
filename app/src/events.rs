@@ -125,6 +125,8 @@ pub enum AppEvent {
     Brightness(u8),
     /// Bloq Mayús tras una pulsación.
     CapsLock(bool),
+    /// Otro dispositivo de salida por defecto, con su nombre.
+    OutputDevice(String),
     /// La distribución de teclado: nombre corto ("SPA") y el suyo ("Spanish").
     Language {
         short: String,

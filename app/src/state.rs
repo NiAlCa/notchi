@@ -66,6 +66,8 @@ pub enum HudKind {
     },
     Brightness(u8),
     CapsLock(bool),
+    /// El nombre del nuevo altavoz o auriculares por defecto.
+    Output(String),
     /// El nombre corto ("SPA") y el de la distribución ("Spanish").
     Language {
         short: String,
