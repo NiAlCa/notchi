@@ -97,6 +97,8 @@ const TIMER_SAVE_SETTINGS: usize = 19;
 const TIMER_SERVICES: usize = 20;
 /// Vence la espera de un cambio de lado del cristal (D133): un frame.
 const TIMER_GLASS_FLIP: usize = 21;
+/// Re-comprueba la ventana activa tras animación de minimizar/cerrar (modo Dinámico).
+const TIMER_DYNAMIC_RECHECK: usize = 22;
 const SERVICES_DELAY_MS: u32 = 300;
 /// `data.json` a partir del cual el log sugiere sacar el historial aparte (O42).
 const BIG_STORE: usize = 256 * 1024;
@@ -153,6 +155,8 @@ pub enum Deferred {
     Menu(POINT),
     /// Sacar estas tarjetas del Shelf con `DoDragDrop` (D85).
     DragOut(Vec<u64>),
+    /// Sacar texto del Portapapeles con `DoDragDrop`.
+    DragText(String),
 }
 
 pub fn main_entry() -> i32 {
@@ -272,15 +276,47 @@ pub fn with_app<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
     r
 }
 
-/// Lee `clipboard.json` (D142). Uno dañado o que no se lee da un historial
-/// vacío; el archivo se reescribe al salir.
+/// Lee `clipboard.json` (D142), descifrándolo con DPAPI si fue guardado
+/// cifrado. Uno dañado o que no se lee da un historial vacío; el archivo se
+/// reescribe al salir.
 fn load_clips() -> notchi_core::cliphist::ClipHistory {
-    let (mut h, out): (notchi_core::cliphist::ClipHistory, _) = load_json(&paths::clipboard_path());
-    if let Some(m) = out.message() {
-        pwarn!("clipboard: {m}");
-    }
+    let path = paths::clipboard_path();
+    let raw = match std::fs::read(&path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return notchi_core::cliphist::ClipHistory::default(),
+        Err(e) => {
+            pwarn!("clipboard: could not read ({e})");
+            return notchi_core::cliphist::ClipHistory::default();
+        }
+    };
+    let json_bytes = match services::dpapi::unprotect_if_encrypted(&raw) {
+        Ok(Some(plain)) => plain,
+        Ok(None) => raw,
+        Err(e) => {
+            pwarn!("clipboard: could not decrypt ({e})");
+            return notchi_core::cliphist::ClipHistory::default();
+        }
+    };
+    let mut h: notchi_core::cliphist::ClipHistory = match serde_json::from_slice(&json_bytes) {
+        Ok(h) => h,
+        Err(e) => {
+            pwarn!("clipboard: invalid JSON ({e})");
+            return notchi_core::cliphist::ClipHistory::default();
+        }
+    };
     h.sanitize();
     h
+}
+
+/// Lee `notes.json` (notas rápidas en Markdown). Uno dañado o que no existe
+/// devuelve una lista vacía (con la nota de bienvenida por defecto).
+fn load_notes() -> notchi_core::notes::Notes {
+    let (mut n, out): (notchi_core::notes::Notes, _) = load_json(&paths::notes_path());
+    if let Some(m) = out.message() {
+        pwarn!("notes: {m}");
+    }
+    n.sanitize();
+    n
 }
 
 /// Recuerda un mensaje que no pudo atenderse porque la app estaba prestada.
@@ -353,6 +389,12 @@ fn run_deferred(d: Deferred) {
                 dragdrop::DragOutcome::default()
             });
             with_app(|app| app.end_drag_out(&ids, &outcome));
+        }
+        Deferred::DragText(text) => {
+            if let Err(e) = dragdrop::drag_out_text(&text) {
+                pwarn!("clipboard: drag out failed: {e}");
+            }
+            with_app(|app| app.request_frame());
         }
         Deferred::Menu(pt) => {
             let Some((helper, items)) = with_app(|app| (app.helper, tray::menu_items(&app.st.settings, app.st.autostart))) else {
@@ -562,6 +604,8 @@ impl App {
         if st.settings.keep_clipboard {
             st.clips = load_clips();
         }
+        st.notes = load_notes();
+        st.dynamic_minimal = services::fullscreen::is_app_window_active(HWND::default());
         st.now = clock::mono();
         st.local = clock::local_now();
         let mode = Mode::Closed;
@@ -679,12 +723,15 @@ impl App {
         if self.st.settings.hide_in_capture {
             window::hide_in_capture(self.hwnd, true);
         }
-        if self.st.settings.hide_fullscreen {
+        if self.st.settings.hide_fullscreen
+            || self.st.settings.effective_minimal_mode() == notchi_core::settings::MinimalMode::Dynamic
+        {
             match services::fullscreen::FullscreenWatcher::start(self.helper, self.sink.clone()) {
                 Ok(w) => self.fullscreen_watch = Some(w),
                 Err(e) => pwarn!("fullscreen: service not started ({e})"),
             }
         }
+        self.st.dynamic_minimal = services::fullscreen::is_app_window_active(self.hwnd);
         // Los servicios, cuando el primer frame ya salió (O41): crearlos
         // (COM, WinRT, sus hilos) no compite con él.
         unsafe {
@@ -770,7 +817,11 @@ impl App {
     /// que se vea la raya.
     fn set_minimal(&mut self, on: bool, from: &str) {
         pinfo!("{from}: minimal {}", if on { "on" } else { "off" });
-        self.st.settings.minimal = on;
+        self.st.settings.set_minimal_mode(if on {
+            notchi_core::settings::MinimalMode::Minimal
+        } else {
+            notchi_core::settings::MinimalMode::Normal
+        });
         self.st.cmd(Command::SaveSettings);
         if on && self.expanded {
             self.collapse();
@@ -1557,6 +1608,12 @@ impl App {
                     self.arm_fullscreen_recheck();
                 }
             }
+            TIMER_DYNAMIC_RECHECK => {
+                unsafe {
+                    let _ = KillTimer(self.hwnd, TIMER_DYNAMIC_RECHECK);
+                }
+                self.refresh_dynamic_minimal();
+            }
             TIMER_NET => {
                 unsafe {
                     let _ = KillTimer(self.hwnd, TIMER_NET);
@@ -1697,11 +1754,15 @@ impl App {
                 }
             }
             AppEvent::Fullscreen(on) => {
-                if on != self.fullscreen {
-                    self.set_fullscreen(on);
+                let want = on && self.st.settings.hide_fullscreen;
+                if want != self.fullscreen {
+                    self.set_fullscreen(want);
                 }
+                self.refresh_dynamic_minimal();
             }
             AppEvent::Foreground => {
+                self.refresh_dynamic_minimal();
+                self.arm_dynamic_recheck();
                 if !self.fullscreen {
                     self.raise();
                 }
@@ -2672,6 +2733,15 @@ impl App {
                     (false, None)
                 }
             },
+            TodoCmd::AddWithTime { title, date, time } => match todo.add_with_time(&title, date, time, now) {
+                Some(id) => (true, Some(("added", id))),
+                None => {
+                    if todo.open_count() >= notchi_core::todo::MAX_OPEN {
+                        pwarn!("todo: {} open tasks; not adding", notchi_core::todo::MAX_OPEN);
+                    }
+                    (false, None)
+                }
+            },
             TodoCmd::Check(id) => {
                 peek_done = Some(id);
                 (todo.check(id, now), Some(("done", id)))
@@ -3046,6 +3116,13 @@ impl App {
                     pinfo!("clipboard: copied again");
                 }
             }
+            ClipCmd::DragOut(id) => {
+                if let Some(text) = clips.get(id).map(|c| c.text.clone()) {
+                    if !self.pending_deferred.iter().any(|d| matches!(d, Deferred::DragText(_))) {
+                        self.pending_deferred.push(Deferred::DragText(text));
+                    }
+                }
+            }
             ClipCmd::Pin(id, on) => {
                 if !clips.set_pinned(id, on) {
                     pinfo!("clipboard: pin refused (full)");
@@ -3060,15 +3137,47 @@ impl App {
         self.request_frame();
     }
 
-    /// Con "Guardar el historial", lo escribe en `clipboard.json` (al salir,
-    /// al encenderlo y al cerrar la sesión de Windows; nunca por copia).
+    /// Con "Guardar el historial", lo escribe cifrado con DPAPI en
+    /// `clipboard.json` (al salir, al encenderlo y al cerrar la sesión de
+    /// Windows; nunca por copia).
     fn save_clips(&mut self) {
         if !self.st.settings.keep_clipboard {
             return;
         }
         match serde_json::to_vec(&self.st.clips) {
-            Ok(bytes) => self.saver.save(paths::clipboard_path(), bytes),
+            Ok(bytes) => {
+                let payload = services::dpapi::protect(&bytes).unwrap_or_else(|e| {
+                    pwarn!("clipboard: DPAPI protect failed ({e}); saving plain");
+                    bytes
+                });
+                self.saver.save(paths::clipboard_path(), payload);
+            }
             Err(e) => pwarn!("clipboard: saving the history failed ({e})"),
+        }
+    }
+
+    fn notes_cmd(&mut self, c: crate::commands::NotesCmd) {
+        use crate::commands::NotesCmd;
+        let now = clock::wall() as i64;
+        let changed = match c {
+            NotesCmd::New => {
+                let tmpl = notchi_core::t!("# Nueva nota\n- [ ] Tarea", "# New note\n- [ ] Task");
+                self.st.notes.add(tmpl, now).is_some()
+            }
+            NotesCmd::SetBody(id, body) => self.st.notes.update_body(id, &body, now),
+            NotesCmd::ToggleCheck(id, line_idx) => self.st.notes.toggle_checkbox(id, line_idx, now),
+            NotesCmd::Delete(id) => self.st.notes.remove(id),
+        };
+        if changed {
+            self.save_notes();
+            self.request_frame();
+        }
+    }
+
+    fn save_notes(&mut self) {
+        match serde_json::to_vec(&self.st.notes) {
+            Ok(bytes) => self.saver.save(paths::notes_path(), bytes),
+            Err(e) => pwarn!("notes: saving failed ({e})"),
         }
     }
 
@@ -3111,6 +3220,8 @@ impl App {
         let (res, close) = win.handle(msg, wp, lp);
         if close {
             self.settings_win = None;
+            self.refresh_dynamic_minimal();
+            self.arm_dynamic_recheck();
             pinfo!("settings: closed");
             if self.glass_preview.take().is_some() {
                 self.request_frame();
@@ -3205,21 +3316,24 @@ impl App {
         if new.lyrics_mode && (!old.lyrics_mode || !old.lyrics_online) {
             self.request_lyrics();
         }
-        if old.hide_fullscreen != new.hide_fullscreen {
-            if new.hide_fullscreen {
-                match services::fullscreen::FullscreenWatcher::start(self.helper, self.sink.clone()) {
-                    Ok(w) => self.fullscreen_watch = Some(w),
-                    Err(e) => pwarn!("fullscreen: service not started ({e})"),
+        let old_watch = old.hide_fullscreen || old.effective_minimal_mode() == notchi_core::settings::MinimalMode::Dynamic;
+        let new_watch = new.hide_fullscreen || new.effective_minimal_mode() == notchi_core::settings::MinimalMode::Dynamic;
+        if old_watch != new_watch {
+            if new_watch {
+                if self.fullscreen_watch.is_none() {
+                    match services::fullscreen::FullscreenWatcher::start(self.helper, self.sink.clone()) {
+                        Ok(w) => self.fullscreen_watch = Some(w),
+                        Err(e) => pwarn!("fullscreen: service not started ({e})"),
+                    }
                 }
-            } else {
-                if let Some(w) = self.fullscreen_watch.take() {
-                    w.stop();
-                }
-                if self.fullscreen {
-                    self.set_fullscreen(false);
-                }
+            } else if let Some(w) = self.fullscreen_watch.take() {
+                w.stop();
             }
         }
+        if !new.hide_fullscreen && self.fullscreen {
+            self.set_fullscreen(false);
+        }
+        self.st.dynamic_minimal = services::fullscreen::is_app_window_active(self.hwnd);
         if old.hide_in_capture != new.hide_in_capture {
             window::hide_in_capture(self.hwnd, new.hide_in_capture);
         }
@@ -3252,11 +3366,43 @@ impl App {
         }
     }
 
+    /// Actualiza `st.dynamic_minimal` según la ventana actualmente enfocada.
+    fn refresh_dynamic_minimal(&mut self) {
+        let active = services::fullscreen::is_app_window_active(self.hwnd);
+        if active != self.st.dynamic_minimal {
+            self.st.dynamic_minimal = active;
+            if self.st.settings.effective_minimal_mode() == notchi_core::settings::MinimalMode::Dynamic {
+                self.check_rest();
+                self.request_frame();
+            }
+        }
+    }
+
+    /// Programa una única comprobación diferida (250 ms) para después de que
+    /// Windows termine de minimizar o cerrar la última ventana.
+    fn arm_dynamic_recheck(&self) {
+        if self.st.settings.effective_minimal_mode() == notchi_core::settings::MinimalMode::Dynamic
+            && !self.hwnd.is_invalid()
+        {
+            unsafe {
+                SetTimer(self.hwnd, TIMER_DYNAMIC_RECHECK, 250, None);
+            }
+        }
+    }
+
+    fn is_closed_minimal(&self) -> bool {
+        match self.st.settings.effective_minimal_mode() {
+            notchi_core::settings::MinimalMode::Normal => false,
+            notchi_core::settings::MinimalMode::Minimal => true,
+            notchi_core::settings::MinimalMode::Dynamic => self.st.dynamic_minimal,
+        }
+    }
+
     /// Lo que impide entrar en reposo ahora (D101).
     fn rest_blockers(&self) -> RestBlockers {
         RestBlockers {
             mascot_on: self.st.settings.mascot,
-            minimal: self.st.settings.minimal,
+            minimal: self.is_closed_minimal(),
             busy: self.expanded || self.peek.is_some() || self.hud.is_some() || self.st.drop_zone.is_some(),
             music_playing: self.st.media.as_ref().is_some_and(|m| m.is_playing()),
             fullscreen: self.fullscreen,
@@ -3324,7 +3470,7 @@ impl App {
     /// Sale del reposo si algo lo pide: música, el notch abierto, la
     /// pantalla completa o la bandeja (D101).
     fn check_rest(&mut self) {
-        let setting_off = !self.st.settings.mascot || self.st.settings.minimal;
+        let setting_off = !self.st.settings.mascot || self.is_closed_minimal();
         let playing = self.st.media.as_ref().is_some_and(|m| m.is_playing());
         match rest_exit_for(playing, self.expanded, self.fullscreen, setting_off) {
             Some(why) => self.leave_rest(why),
@@ -3593,6 +3739,7 @@ impl App {
             match c {
                 Command::SaveSettings => self.save_settings(),
                 Command::Clip(c) => self.clip_cmd(c),
+                Command::Notes(c) => self.notes_cmd(c),
                 Command::SaveStore => self.store_changed(),
                 Command::SetAutostart(on) => {
                     // Cambiarlo a mano también es contestar (D148).
@@ -3723,9 +3870,14 @@ impl App {
 
 /// Geometría de cada modo (sección 5.5 del diseño).
 fn geom_for_mode(m: &Mode, st: &AppState, lifted: bool) -> Geom {
+    let is_minimal = match st.settings.effective_minimal_mode() {
+        notchi_core::settings::MinimalMode::Normal => false,
+        notchi_core::settings::MinimalMode::Minimal => true,
+        notchi_core::settings::MinimalMode::Dynamic => st.dynamic_minimal,
+    };
     let g = match m {
         Mode::Rest | Mode::Closed => {
-            if st.settings.minimal {
+            if is_minimal {
                 Geom::new(150.0, 6.0, 3.0)
             } else if matches!(m, Mode::Closed) {
                 // Un texto largo (la fecha completa, la hora en 12 h) ensancha
@@ -3741,7 +3893,7 @@ fn geom_for_mode(m: &Mode, st: &AppState, lifted: bool) -> Geom {
         Mode::Hud(_) => Geom::new(220.0, 36.0, 16.0),
         Mode::Planner => Geom::new(st.planner_size.0, st.planner_size.1, 32.0),
     };
-    if lifted && matches!(m, Mode::Rest | Mode::Closed) && !st.settings.minimal && st.settings.lift_on_hover {
+    if lifted && matches!(m, Mode::Rest | Mode::Closed) && !is_minimal && st.settings.lift_on_hover {
         Geom::new(g.w + HOVER_LIFT.0, g.h + HOVER_LIFT.1, g.r + HOVER_LIFT.2)
     } else {
         g

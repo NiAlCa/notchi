@@ -369,7 +369,12 @@ pub fn draw_autostart_peek(ui: &mut Ui, st: &mut AppState, body: Rect) {
 /// hay una sesión de música. Con un vídeo, su miniatura va en el sitio de la
 /// batería (D158). En modo minimal (6 dp) no cabe nada.
 pub fn draw_closed(ui: &mut Ui, st: &AppState, body: Rect) {
-    if body.h < 16.0 {
+    let is_minimal = match st.settings.effective_minimal_mode() {
+        notchi_core::settings::MinimalMode::Normal => false,
+        notchi_core::settings::MinimalMode::Minimal => true,
+        notchi_core::settings::MinimalMode::Dynamic => st.dynamic_minimal,
+    };
+    if is_minimal || body.h < 16.0 {
         return;
     }
     let cy = body.center().y;

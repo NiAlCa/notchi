@@ -17,7 +17,9 @@ use notchi_core::spring::Spring;
 /// Fila superior: centro vertical.
 const TOP_Y: f32 = 18.0;
 /// Fila de puntos: centro vertical y centro horizontal (en dp desde el cuerpo).
-const DOTS_Y: f32 = 133.0;
+/// Centrada dentro del margen inferior del dock (`140 dp`) para que la barra
+/// de iconos y su fondo nunca sobresalgan por debajo.
+const DOTS_Y: f32 = 127.0;
 const DOTS_X: f32 = 210.0;
 /// Punto inactivo, activo y hueco entre puntos.
 const DOT: f32 = 3.6;
@@ -25,9 +27,9 @@ const DOT_ACTIVE: f32 = 15.0;
 pub const DOT_GAP: f32 = 4.5;
 const DOT_H: f32 = 3.6;
 /// Barra de iconos (al pasar sobre los puntos): botón y hueco.
-pub const ICON_BTN: f32 = 22.0;
-pub const ICON_GAP: f32 = 8.0;
-const ICON_SIZE: f32 = 14.0;
+pub const ICON_BTN: f32 = 18.0;
+pub const ICON_GAP: f32 = 6.0;
+const ICON_SIZE: f32 = 12.5;
 /// Flechas laterales: diámetro y centros (en la fila superior, para que la
 /// carátula de Música no las pise).
 const ARROW: f32 = 22.0;
@@ -36,7 +38,7 @@ const ARROW_LEFT_X: f32 = 22.0;
 const ARROW_RIGHT_X: f32 = 395.0;
 /// Zona en la que pasar el ratón despliega la barra de iconos.
 /// Media anchura y media altura de la zona que despliega la barra de iconos.
-const DOTS_HOVER_HALF: (f32, f32) = (90.0, 12.0);
+const DOTS_HOVER_HALF: (f32, f32) = (90.0, 10.0);
 /// Ancho de página para el que están pensadas las posiciones fijas.
 const BASE_W: f32 = 420.0;
 /// Centro de la batería en la página de 420, y lo que hay hasta la fecha.
@@ -236,6 +238,7 @@ fn page_icon(p: PageKind) -> Icon {
         PageKind::Todo => Icon::ListChecks,
         PageKind::Devices => Icon::Battery,
         PageKind::Clipboard => Icon::Clipboard,
+        PageKind::Notes => Icon::File,
     }
 }
 
@@ -330,11 +333,11 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
             c.fill_rrect(
                 Rect::new(
                     rects[0].x - 6.0,
-                    dots_y - ICON_BTN / 2.0 - 2.0,
+                    dots_y - ICON_BTN / 2.0 - 1.0,
                     rects[rects.len() - 1].right() - rects[0].x + 12.0,
-                    ICON_BTN + 4.0,
+                    ICON_BTN + 2.0,
                 ),
-                (ICON_BTN + 4.0) / 2.0,
+                (ICON_BTN + 2.0) / 2.0,
                 Color::white(0.08),
             )
         });
