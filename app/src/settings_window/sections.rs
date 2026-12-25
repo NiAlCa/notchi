@@ -761,7 +761,7 @@ fn devices_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
 
 fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     p.header(ui, ctl, t!("Avisos", "Notifications"));
-    let rows = p.card(ui, ctl, &[RowKind::Plain; 3]);
+    let rows = p.card(ui, ctl, &[RowKind::Plain; 5]);
     let n = &mut s.notices;
     switch_row(
         ui,
@@ -793,6 +793,30 @@ fn notices(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         None,
         &mut n.network,
     );
+    switch_row(
+        ui,
+        ctl,
+        rows[3],
+        "set.n.battery",
+        Some((Icon::Battery, Color::hex(0x30D158))),
+        t!("Batería baja del PC", "Low PC battery"),
+        None,
+        &mut n.battery,
+    );
+    let (lo, hi) = notchi_core::settings::LOW_THRESHOLD_RANGE;
+    let mut t = n.battery_threshold as u32;
+    let label = notchi_core::i18n::percent(t);
+    stepper_row(
+        ui,
+        ctl,
+        rows[4],
+        "set.n.threshold",
+        t!("Umbral", "Threshold"),
+        &mut t,
+        (lo as u32, hi as u32, 5),
+        &label,
+    );
+    n.battery_threshold = t as u8;
     p.header(ui, ctl, "HUD");
     let rows = p.card(ui, ctl, &[RowKind::Plain; 4]);
     let h = &mut s.huds;

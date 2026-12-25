@@ -300,6 +300,11 @@ pub struct NoticeToggles {
     pub headphones: bool,
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub network: bool,
+    /// El aviso de batería baja del propio PC (no el de los dispositivos).
+    #[serde(deserialize_with = "or_bool::<_, false>")]
+    pub battery: bool,
+    #[serde(deserialize_with = "or_u8::<_, 15>")]
+    pub battery_threshold: u8,
 }
 
 impl Default for NoticeToggles {
@@ -308,6 +313,8 @@ impl Default for NoticeToggles {
             charger: true,
             headphones: true,
             network: true,
+            battery: false,
+            battery_threshold: 15,
         }
     }
 }
@@ -712,6 +719,7 @@ impl Settings {
         p.long_every = p.long_every.min(8);
         let d = &mut self.devices;
         d.low_threshold = d.low_threshold.clamp(LOW_THRESHOLD_RANGE.0, LOW_THRESHOLD_RANGE.1);
+        self.notices.battery_threshold = self.notices.battery_threshold.clamp(LOW_THRESHOLD_RANGE.0, LOW_THRESHOLD_RANGE.1);
         let mut seen = Vec::with_capacity(d.hidden.len());
         for id in std::mem::take(&mut d.hidden) {
             if !id.is_empty() && !seen.contains(&id) {
@@ -774,6 +782,8 @@ mod tests {
         assert_eq!(s.monitor, MonitorChoice::Primary);
         assert_eq!(s.language, Language::En);
         assert!(!s.lyrics_mode);
+        assert!(!s.notices.battery, "el aviso nuevo arranca apagado: hoy no existe");
+        assert_eq!(s.notices.battery_threshold, 15);
     }
 
     #[test]
@@ -1112,6 +1122,8 @@ b	c"
         assert!(!s.devices.enabled);
         assert!(s.devices.in_bar && s.devices.low_alert);
         assert_eq!(s.devices.low_threshold, 15);
+        assert!(!s.notices.battery, "un archivo de antes no enciende el aviso del PC");
+        assert_eq!(s.notices.battery_threshold, 15);
         assert!(!s.pages.devices);
         let n = needs(&s);
         assert!(!n.devices);
@@ -1166,7 +1178,11 @@ b	c"
         s.devices.low_threshold = 2;
         assert_eq!(s.clone().sanitized().devices.low_threshold, 5);
         s.devices.low_threshold = 90;
-        assert_eq!(s.sanitized().devices.low_threshold, 50);
+        assert_eq!(s.clone().sanitized().devices.low_threshold, 50);
+        s.notices.battery_threshold = 2;
+        assert_eq!(s.clone().sanitized().notices.battery_threshold, 5);
+        s.notices.battery_threshold = 90;
+        assert_eq!(s.sanitized().notices.battery_threshold, 50);
     }
 
     #[test]

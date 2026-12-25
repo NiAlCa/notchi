@@ -1618,6 +1618,7 @@ impl App {
                         percent: p.percent,
                     });
                 }
+                self.check_pc_battery(clock::mono());
             }
             AppEvent::Autostart(on) => {
                 // La primera lectura decide si se pregunta (D148).
@@ -3407,6 +3408,19 @@ impl App {
         }
     }
 
+    /// El aviso de batería baja del propio PC; el de los dispositivos está en
+    /// `check_low_battery`.
+    fn check_pc_battery(&mut self, now: f64) {
+        let threshold = self.st.settings.notices.battery_threshold;
+        let p = self.st.power;
+        let calm = quiet(now, self.resumed_at, RESUME_QUIET_S);
+        if self.st.pc_battery.observe(p.percent, p.charging, threshold, calm) {
+            if let Some(percent) = p.percent {
+                self.offer_system(PeekKind::PcBattery { percent });
+            }
+        }
+    }
+
     fn offer_system(&mut self, kind: PeekKind) {
         if !system_peek_allowed(&kind, &self.st.settings) {
             return;
@@ -4078,6 +4092,7 @@ fn system_log_name(kind: &PeekKind) -> &'static str {
         PeekKind::Charger { charging: false, .. } => "charger off",
         PeekKind::Headphones { .. } => "headphones",
         PeekKind::LowBattery { .. } => "low battery",
+        PeekKind::PcBattery { .. } => "pc battery low",
         PeekKind::Network { online: false, .. } => "network lost",
         PeekKind::Network { online: true, .. } => "network back",
         PeekKind::Water => "water",
@@ -4245,6 +4260,7 @@ fn system_peek_allowed(k: &PeekKind, s: &Settings) -> bool {
         PeekKind::Charger { .. } => s.notices.charger,
         PeekKind::Headphones { .. } => s.notices.headphones,
         PeekKind::LowBattery { .. } => s.devices.enabled && s.devices.low_alert,
+        PeekKind::PcBattery { .. } => s.notices.battery,
         PeekKind::Network { .. } => s.notices.network,
         PeekKind::Water => s.pages.water && s.water.reminders,
         PeekKind::Task(_) => s.pages.todo && s.todo.alerts,

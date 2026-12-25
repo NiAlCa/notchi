@@ -31,6 +31,90 @@ impl LowBatteryWatch {
     }
 }
 
+/// El aviso de batería baja del propio PC: una vez por bajada, rearmado al
+/// cargar por encima del umbral más [`REARM_MARGIN`]. Sin batería (un
+/// sobremesa) no avisa nunca.
+#[derive(Default)]
+pub struct PcBatteryWatch {
+    warned: bool,
+}
+
+impl PcBatteryWatch {
+    /// true = sacar el aviso ahora. `quiet`: la calma tras suspensión.
+    pub fn observe(&mut self, percent: Option<u8>, charging: bool, threshold: u8, quiet: bool) -> bool {
+        let Some(p) = percent else {
+            return false;
+        };
+        if p >= threshold.saturating_add(REARM_MARGIN) {
+            self.warned = false;
+            return false;
+        }
+        let low = p <= threshold && !charging;
+        if !low || quiet || self.warned {
+            return false;
+        }
+        self.warned = true;
+        true
+    }
+}
+
+#[cfg(test)]
+mod pc_tests {
+    use super::*;
+
+    #[test]
+    fn first_low_reading_alerts() {
+        let mut w = PcBatteryWatch::default();
+        assert!(w.observe(Some(10), false, 15, false));
+    }
+
+    #[test]
+    fn oscillation_alerts_once() {
+        let mut w = PcBatteryWatch::default();
+        let seq = [
+            (15, false, true),
+            (16, false, false),
+            (15, false, false),
+            (20, false, false),
+            (15, false, true),
+        ];
+        for (pct, charging, want) in seq {
+            let pct = Some(pct);
+            assert_eq!(w.observe(pct, charging, 15, false), want, "{pct:?}");
+        }
+    }
+
+    #[test]
+    fn charging_never_alerts() {
+        let mut w = PcBatteryWatch::default();
+        assert!(!w.observe(Some(10), true, 15, false));
+        assert!(w.observe(Some(10), false, 15, false));
+    }
+
+    #[test]
+    fn quiet_defers() {
+        let mut w = PcBatteryWatch::default();
+        assert!(!w.observe(Some(10), false, 15, true));
+        assert!(w.observe(Some(10), false, 15, false));
+    }
+
+    #[test]
+    fn no_battery_never_alerts() {
+        let mut w = PcBatteryWatch::default();
+        assert!(!w.observe(None, false, 15, false));
+    }
+
+    #[test]
+    fn a_full_charge_rearms_it() {
+        let mut w = PcBatteryWatch::default();
+        assert!(w.observe(Some(10), false, 15, false));
+        assert!(!w.observe(Some(10), false, 15, false));
+        assert!(!w.observe(Some(19), false, 15, false), "bajo el margen sigue avisado");
+        assert!(!w.observe(Some(20), false, 15, false), "en el margen se rearma sin avisar");
+        assert!(w.observe(Some(15), false, 15, false), "rearmado, avisa otra vez");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -147,6 +147,7 @@ pub fn system_peek_text(kind: &PeekKind) -> (String, String) {
             name.clone(),
             format!("{LOW_BATTERY_TEXT} · {}", notchi_core::i18n::percent(percent)),
         ),
+        PeekKind::PcBattery { percent } => (LOW_BATTERY_TEXT.to_string(), notchi_core::i18n::percent(percent)),
         PeekKind::Water | PeekKind::Task(_) | PeekKind::AskAutostart => (String::new(), String::new()),
     };
     (title, sub)
@@ -201,6 +202,17 @@ pub fn draw_system_peek(ui: &mut Ui, body: Rect, kind: &PeekKind) {
                 palette::RED,
             );
             ui.c.icon(device_icon(*kind), Rect::from_center(icon_c, 13.0, 13.0), Color::white(0.95));
+        }
+        PeekKind::PcBattery { percent } => {
+            ui.c.ring(
+                icon_c,
+                11.0,
+                2.8,
+                *percent as f32 / 100.0,
+                palette::RED.with_alpha(0.28),
+                palette::RED,
+            );
+            ui.c.icon(Icon::Battery, Rect::from_center(icon_c, 13.0, 13.0), Color::white(0.95));
         }
         PeekKind::Water | PeekKind::Task(_) | PeekKind::AskAutostart => return,
     }
@@ -565,6 +577,10 @@ mod tests {
             percent: 12,
         };
         assert_eq!(t(low), pair("Ratón", "Batería baja · 12 %"));
+        assert_eq!(
+            t(PeekKind::PcBattery { percent: 9 }),
+            pair("Batería baja", &notchi_core::i18n::percent(&9))
+        );
         assert_eq!(
             t(PeekKind::Network { online: false, name: None }),
             pair("Sin Internet", "Conexión perdida")

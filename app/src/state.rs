@@ -55,6 +55,8 @@ pub enum PeekKind {
         kind: notchi_core::devices::DeviceKind,
         percent: u8,
     },
+    /// La batería del propio PC bajó del umbral de los avisos.
+    PcBattery { percent: u8 },
 }
 
 /// Un HUD compacto de 220×36 (spec de avisos y HUDs, 5.2; D92).
@@ -285,6 +287,8 @@ pub struct AppState {
     pub devices: notchi_core::devices::DeviceBook,
     /// Qué dispositivos ya avisaron de batería baja.
     pub low_battery: notchi_core::devices::alert::LowBatteryWatch,
+    /// Si la batería del PC ya avisó en esta bajada.
+    pub pc_battery: notchi_core::devices::alert::PcBatteryWatch,
     /// Cuándo se pidió la última ronda de lecturas (segundos monótonos).
     pub devices_round_s: Option<f64>,
     /// Miniaturas del Shelf por ruta: la ruta está desde que se pide, con
@@ -332,6 +336,7 @@ impl AppState {
             mascot: None,
             devices: Default::default(),
             low_battery: Default::default(),
+            pc_battery: Default::default(),
             devices_round_s: None,
             shelf_thumbs: std::collections::HashMap::new(),
             clips: Default::default(),
