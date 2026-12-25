@@ -358,6 +358,10 @@ impl Todo {
     /// Una tarea nueva en la lista por defecto. `None` si el título queda
     /// vacío o ya hay `MAX_OPEN` abiertas.
     pub fn add(&mut self, title: &str, date: Option<Date>, now: LocalDateTime) -> Option<u64> {
+        self.add_with_time(title, date, None, now)
+    }
+
+    pub fn add_with_time(&mut self, title: &str, date: Option<Date>, time: Option<u16>, now: LocalDateTime) -> Option<u64> {
         let title = tidy_title(title);
         if title.is_empty() || self.open_count() >= MAX_OPEN {
             return None;
@@ -365,10 +369,12 @@ impl Todo {
         let id = self.next_id.max(1);
         self.next_id = id + 1;
         let list = self.default_list();
+        let time = time.filter(|&m| m < DAY_MINUTES);
         self.tasks.push(Task {
             id,
             title,
             date,
+            time,
             list,
             created: now,
             ..Default::default()
@@ -577,6 +583,205 @@ pub fn parse_quick_add(s: &str) -> Option<(String, bool)> {
     };
     let title = tidy_title(rest);
     (!title.is_empty()).then_some((title, no_date))
+}
+
+/// Resultado de analizar un recordatorio en lenguaje natural.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct QuickAdd {
+    pub title: String,
+    pub date: Option<Date>,
+    pub time: Option<u16>,
+}
+
+fn parse_weekday_token(w: &str) -> Option<u8> {
+    match w {
+        "domingo" | "sunday" | "sun" => Some(0),
+        "lunes" | "monday" | "mon" => Some(1),
+        "martes" | "tuesday" | "tue" => Some(2),
+        "miércoles" | "miercoles" | "wednesday" | "wed" => Some(3),
+        "jueves" | "thursday" | "thu" => Some(4),
+        "viernes" | "friday" | "fri" => Some(5),
+        "sábado" | "sabado" | "saturday" | "sat" => Some(6),
+        _ => None,
+    }
+}
+
+/// Analiza una hora `HH:MM`, `H:MMam/pm`, `Hpm`, `Ham` (devuelve minutos desde
+/// medianoche).
+pub fn parse_time_token(tok: &str) -> Option<u16> {
+    let t = tok.trim_end_matches(|c: char| matches!(c, ',' | ';' | '.'));
+    let lower = t.to_lowercase();
+    let (num, meridiem) = if let Some(rest) = lower.strip_suffix("am") {
+        (rest, Some(false))
+    } else if let Some(rest) = lower.strip_suffix("pm") {
+        (rest, Some(true))
+    } else {
+        (lower.as_str(), None)
+    };
+    let (h_str, m_str) = match num.split_once(':') {
+        Some((h, m)) => (h, m),
+        None if meridiem.is_some() => (num, "0"),
+        None => return None,
+    };
+    if h_str.is_empty() || m_str.is_empty() || !h_str.bytes().all(|b| b.is_ascii_digit()) || !m_str.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let mut h: u16 = h_str.parse().ok()?;
+    let m: u16 = m_str.parse().ok()?;
+    if m >= 60 {
+        return None;
+    }
+    match meridiem {
+        Some(is_pm) => {
+            if !(1..=12).contains(&h) {
+                return None;
+            }
+            if is_pm && h != 12 {
+                h += 12;
+            } else if !is_pm && h == 12 {
+                h = 0;
+            }
+        }
+        None => {
+            if h >= 24 {
+                return None;
+            }
+        }
+    }
+    Some(h * 60 + m)
+}
+
+/// Analiza una tarea escrita en lenguaje natural (español e inglés).
+/// Ejemplos: `"llamar a mamá 18:00"`, `"call mom tomorrow 6pm"`,
+/// `"reunión el lunes a las 9:30"`, `"pagar luz en 3 días"`, `"- leer"`.
+pub fn parse_natural_add(s: &str, today: Date) -> Option<QuickAdd> {
+    let s = s.trim();
+    if s.is_empty() {
+        return None;
+    }
+    if let Some(rest) = s.strip_prefix('-') {
+        let title = tidy_title(rest);
+        return (!title.is_empty()).then_some(QuickAdd {
+            title,
+            date: None,
+            time: None,
+        });
+    }
+
+    let words: Vec<&str> = s.split_whitespace().collect();
+    let lower: Vec<String> = words
+        .iter()
+        .map(|w| w.trim_matches(|c: char| matches!(c, ',' | ';' | '.')).to_lowercase())
+        .collect();
+    let mut used = vec![false; words.len()];
+    let mut date: Option<Date> = None;
+    let mut time: Option<u16> = None;
+
+    // 1. Buscar fecha (primero frases largas, luego palabras sueltas).
+    let mut i = 0;
+    while i < lower.len() && date.is_none() {
+        // "pasado mañana" / "pasado manana"
+        if i + 1 < lower.len() && lower[i] == "pasado" && (lower[i + 1] == "mañana" || lower[i + 1] == "manana") {
+            date = Some(today.add_days(2));
+            used[i] = true;
+            used[i + 1] = true;
+            break;
+        }
+        // "en N días/dias/día/dia" / "in N days/day"
+        if i + 2 < lower.len()
+            && (lower[i] == "en" || lower[i] == "in")
+            && matches!(lower[i + 2].as_str(), "día" | "dia" | "días" | "dias" | "day" | "days")
+        {
+            if let Ok(n) = lower[i + 1].parse::<i64>() {
+                if (0..=3650).contains(&n) {
+                    date = Some(today.add_days(n));
+                    used[i] = true;
+                    used[i + 1] = true;
+                    used[i + 2] = true;
+                    break;
+                }
+            }
+        }
+        // "hoy" / "today"
+        if matches!(lower[i].as_str(), "hoy" | "today") {
+            date = Some(today);
+            used[i] = true;
+            break;
+        }
+        // "mañana" / "manana" / "tomorrow"
+        if matches!(lower[i].as_str(), "mañana" | "manana" | "tomorrow") {
+            date = Some(today.add_days(1));
+            used[i] = true;
+            break;
+        }
+        // Días de la semana, con prefijo opcional ("el", "este", "on", "next")
+        if let Some(target_wd) = parse_weekday_token(&lower[i]) {
+            let cur_wd = today.weekday();
+            let mut delta = (target_wd as i64 - cur_wd as i64).rem_euclid(7);
+            if delta == 0 {
+                delta = 7;
+            }
+            date = Some(today.add_days(delta));
+            used[i] = true;
+            if i > 0 && matches!(lower[i - 1].as_str(), "el" | "este" | "on" | "next") && !used[i - 1] {
+                used[i - 1] = true;
+            }
+            break;
+        }
+        i += 1;
+    }
+
+    // 2. Buscar hora (de atrás hacia delante para preferir la del final).
+    let mut j = words.len();
+    while j > 0 {
+        j -= 1;
+        if used[j] {
+            continue;
+        }
+        // Forma separada: "6 pm", "11 am"
+        let mut parsed = None;
+        let mut consumed_next = false;
+        if j + 1 < words.len() && !used[j + 1] && matches!(lower[j + 1].as_str(), "am" | "pm") {
+            let combined = format!("{}{}", lower[j], lower[j + 1]);
+            if let Some(m) = parse_time_token(&combined) {
+                parsed = Some(m);
+                consumed_next = true;
+            }
+        }
+        if parsed.is_none() {
+            parsed = parse_time_token(words[j]);
+        }
+        if let Some(m) = parsed {
+            time = Some(m);
+            used[j] = true;
+            if consumed_next {
+                used[j + 1] = true;
+            }
+            // Preposiciones antes de la hora: "a las", "at", "a la"
+            if j > 0 && !used[j - 1] {
+                if lower[j - 1] == "at" {
+                    used[j - 1] = true;
+                } else if (lower[j - 1] == "las" || lower[j - 1] == "la") && j >= 2 && !used[j - 2] && lower[j - 2] == "a" {
+                    used[j - 1] = true;
+                    used[j - 2] = true;
+                }
+            }
+            break;
+        }
+    }
+
+    let kept: Vec<&str> = words
+        .iter()
+        .enumerate()
+        .filter_map(|(idx, &w)| (!used[idx]).then_some(w))
+        .collect();
+    let title = tidy_title(&kept.join(" "));
+    let title = if title.is_empty() { tidy_title(s) } else { title };
+    (!title.is_empty()).then_some(QuickAdd {
+        title,
+        date: date.or(Some(today)),
+        time,
+    })
 }
 
 // ---------------------------------------------------------------- vistas
@@ -1197,6 +1402,43 @@ mod tests {
         assert_eq!(parse_quick_add("-"), None);
         assert_eq!(parse_quick_add("- "), None);
         assert_eq!(parse_quick_add("   "), None);
+    }
+
+    #[test]
+    fn parse_natural_add_cases() {
+        // 2026-12-25 es viernes (weekday = 5)
+        let today = Date { year: 2026, month: 12, day: 25 };
+        let q = parse_natural_add("llamar a mamá 18:00", today).unwrap();
+        assert_eq!(q.title, "llamar a mamá");
+        assert_eq!(q.date, Some(today));
+        assert_eq!(q.time, Some(18 * 60));
+
+        let q = parse_natural_add("call mom tomorrow at 6:30pm", today).unwrap();
+        assert_eq!(q.title, "call mom");
+        assert_eq!(q.date, Some(today.add_days(1)));
+        assert_eq!(q.time, Some(18 * 60 + 30));
+
+        let q = parse_natural_add("reunión el lunes a las 9:30", today).unwrap();
+        assert_eq!(q.title, "reunión");
+        assert_eq!(q.date, Some(today.add_days(3)));
+        assert_eq!(q.time, Some(9 * 60 + 30));
+
+        let q = parse_natural_add("pagar luz en 3 días", today).unwrap();
+        assert_eq!(q.title, "pagar luz");
+        assert_eq!(q.date, Some(today.add_days(3)));
+        assert_eq!(q.time, None);
+
+        let q = parse_natural_add("dentista pasado mañana 11 am", today).unwrap();
+        assert_eq!(q.title, "dentista");
+        assert_eq!(q.date, Some(today.add_days(2)));
+        assert_eq!(q.time, Some(11 * 60));
+
+        let q = parse_natural_add("- leer libro", today).unwrap();
+        assert_eq!(q.title, "leer libro");
+        assert_eq!(q.date, None);
+        assert_eq!(q.time, None);
+
+        assert_eq!(parse_natural_add("   ", today), None);
     }
 
     #[test]

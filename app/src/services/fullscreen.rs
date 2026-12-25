@@ -30,7 +30,8 @@ use windows::core::PCWSTR;
 use windows::Win32::Foundation::{E_UNEXPECTED, HMODULE, HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::Graphics::Gdi::{
-    GetMonitorInfoW, MonitorFromPoint, MonitorFromWindow, HMONITOR, MONITORINFO, MONITOR_DEFAULTTONULL, MONITOR_DEFAULTTOPRIMARY,
+    ClientToScreen, GetMonitorInfoW, MonitorFromPoint, MonitorFromWindow, HMONITOR, MONITORINFO, MONITOR_DEFAULTTONULL,
+    MONITOR_DEFAULTTOPRIMARY,
 };
 use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
@@ -39,9 +40,10 @@ use windows::Win32::UI::Shell::{
     QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowExW, GetClassNameW, GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindow, GetWindowLongW, GetWindowRect,
-    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, IsZoomed, CHILDID_SELF, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
-    EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, GWL_STYLE, GW_HWNDPREV, OBJID_WINDOW, WINEVENT_OUTOFCONTEXT, WS_CAPTION,
+    FindWindowExW, GetClassNameW, GetClientRect, GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindow, GetWindowLongW,
+    GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, IsZoomed, CHILDID_SELF, EVENT_OBJECT_DESTROY,
+    EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART,
+    GWL_EXSTYLE, GWL_STYLE, GW_HWNDPREV, OBJID_WINDOW, WINEVENT_OUTOFCONTEXT, WS_CAPTION, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
     WS_THICKFRAME,
 };
 
@@ -96,6 +98,8 @@ struct Watch {
     /// working on the other); null otherwise.
     culprit: Cell<Tracked>,
     thread_hooks: RefCell<Vec<ThreadHooks>>,
+    /// El shell avisó `ABN_FULLSCREENAPP` con `lParam != 0` (pantalla completa activa).
+    shell_fullscreen: Cell<bool>,
     /// Vigilar los movimientos de la ventana en primer plano: solo sin el
     /// aviso del shell (sin AppBar), O1.
     moves: Cell<bool>,
@@ -127,6 +131,7 @@ impl Tracked {
 pub struct FullscreenWatcher {
     helper: HWND,
     fg_hook: HWINEVENTHOOK,
+    min_hook: HWINEVENTHOOK,
     appbar: Cell<bool>,
 }
 
@@ -149,6 +154,17 @@ impl FullscreenWatcher {
                 WINEVENT_OUTOFCONTEXT,
             )
         };
+        let min_hook = unsafe {
+            SetWinEventHook(
+                EVENT_SYSTEM_MINIMIZESTART,
+                EVENT_SYSTEM_MINIMIZEEND,
+                HMODULE::default(),
+                Some(on_win_event),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            )
+        };
         if fg_hook.is_invalid() {
             if !appbar {
                 return Err(windows::core::Error::new(E_UNEXPECTED, "no AppBar and no foreground hook"));
@@ -163,6 +179,7 @@ impl FullscreenWatcher {
             fg: Cell::new(Tracked::NONE),
             culprit: Cell::new(Tracked::NONE),
             thread_hooks: RefCell::new(Vec::new()),
+            shell_fullscreen: Cell::new(false),
             moves: Cell::new(!appbar),
             busy: Cell::new(false),
             dirty: Cell::new(false),
@@ -170,6 +187,7 @@ impl FullscreenWatcher {
         let me = Self {
             helper,
             fg_hook,
+            min_hook,
             appbar: Cell::new(appbar),
         };
         let stored = WATCH.try_with(|w| match w.try_borrow_mut() {
@@ -192,12 +210,13 @@ impl FullscreenWatcher {
 
     /// The helper window's `WM_APP_APPBAR` callback. Returns `Some(state)`
     /// only when the full-screen state of the island's monitor changed.
-    pub fn on_appbar_message(&self, wp: WPARAM, _lp: LPARAM, monitor: isize) -> Option<bool> {
+    pub fn on_appbar_message(&self, wp: WPARAM, lp: LPARAM, monitor: isize) -> Option<bool> {
         if wp.0 != ABN_FULLSCREENAPP as usize {
             return None;
         }
-        // lParam says "opening"/"closing" for *some* monitor; re-evaluate ours.
+        // lParam says "opening" (!= 0) / "closing" (0) for *some* monitor; re-evaluate ours.
         let w = current()?;
+        w.shell_fullscreen.set(lp.0 != 0);
         let hint = HMONITOR(monitor as *mut core::ffi::c_void);
         let on = reevaluate(&w, Some(hint))?;
         // Also queue the new state behind any WinEvent report still waiting in
@@ -254,6 +273,11 @@ impl Drop for FullscreenWatcher {
                 let _ = UnhookWinEvent(self.fg_hook);
             }
         }
+        if !self.min_hook.is_invalid() {
+            unsafe {
+                let _ = UnhookWinEvent(self.min_hook);
+            }
+        }
         if self.appbar.get() {
             unregister_appbar(self.helper);
         }
@@ -302,8 +326,12 @@ unsafe extern "system" fn on_win_event(
     _thread: u32,
     _time: u32,
 ) {
+    let is_sys_fg = matches!(
+        event,
+        EVENT_SYSTEM_FOREGROUND | EVENT_SYSTEM_MINIMIZESTART | EVENT_SYSTEM_MINIMIZEEND
+    );
     // Cheapest filter first: caret and cursor events end here.
-    if event != EVENT_SYSTEM_FOREGROUND && (idobject != OBJID_WINDOW.0 || idchild != CHILDID_SELF as i32) {
+    if !is_sys_fg && (idobject != OBJID_WINDOW.0 || idchild != CHILDID_SELF as i32) {
         return;
     }
     let Some(w) = current() else { return };
@@ -323,21 +351,24 @@ unsafe extern "system" fn on_win_event(
         if track(&w, hwnd, mon, monitor_rect(mon).as_ref()) == last {
             return;
         }
-    } else if event != EVENT_SYSTEM_FOREGROUND {
-        // EVENT_OBJECT_DESTROY ..= EVENT_OBJECT_HIDE: only the kept window matters.
-        if hwnd.is_invalid() || hwnd != w.culprit.get().hwnd {
+    } else if !is_sys_fg {
+        // EVENT_OBJECT_DESTROY ..= EVENT_OBJECT_HIDE: la ventana vigilada o la
+        // de primer plano (al cerrar la última ventana puede no llegar otro
+        // EVENT_SYSTEM_FOREGROUND).
+        if hwnd.is_invalid() || (hwnd != w.culprit.get().hwnd && hwnd != w.fg.get().hwnd) {
             return;
         }
     }
+    let life_or_fg = is_sys_fg || matches!(event, EVENT_OBJECT_DESTROY | EVENT_OBJECT_HIDE);
     match reevaluate(&w, None) {
         Some(on) => w.sink.send(AppEvent::Fullscreen(on)),
         // Still full-screen, but the new foreground window (a game often makes
         // itself topmost) may now sit above the island: report it again so the
         // app can raise the island.
         None if event == EVENT_SYSTEM_FOREGROUND && w.fullscreen.get() => w.sink.send(AppEvent::Fullscreen(true)),
-        // Any other new foreground window can do the same (a browser left
-        // topmost after F11, a tool's "always on top").
-        None if event == EVENT_SYSTEM_FOREGROUND => w.sink.send(AppEvent::Foreground),
+        // Cualquier cambio de primer plano, minimizado o cierre de la ventana
+        // activa avisa a la app (para elevar el notch y actualizar Dinámico).
+        None if life_or_fg => w.sink.send(AppEvent::Foreground),
         None => {}
     }
 }
@@ -455,7 +486,9 @@ fn update_thread_hooks(w: &Watch) {
     let fg = w.fg.get().hwnd;
     let culprit = w.culprit.get().hwnd;
     let other = if culprit != fg { foreign_thread(w, culprit) } else { None };
-    let want = wanted_hooks(foreign_thread(w, fg), other, culprit == fg && !culprit.is_invalid(), w.moves.get());
+    // Vigilar también `life` (DESTROY/HIDE) del hilo en primer plano para
+    // enterarnos si se cierra la última ventana abierta (modo Dinámico).
+    let want = wanted_hooks(foreign_thread(w, fg), other, !fg.is_invalid(), w.moves.get());
     let mut old = w.thread_hooks.take();
     let mut new = Vec::with_capacity(want.len());
     for t in want {
@@ -564,6 +597,10 @@ fn evaluate(w: &Watch, hint: Option<HMONITOR>) -> Verdict {
         return Verdict::on("presentation mode", fg.hwnd);
     }
     if fg.spans && fg.on_island_monitor {
+        if w.shell_fullscreen.get() {
+            w.culprit.set(fg);
+            return Verdict::on("shell ABN_FULLSCREENAPP", fg.hwnd);
+        }
         if quns == QUNS_RUNNING_D3D_FULL_SCREEN {
             return Verdict::on("Direct3D full screen", fg.hwnd);
         }
@@ -580,6 +617,7 @@ fn evaluate(w: &Watch, hint: Option<HMONITOR>) -> Verdict {
         }
     }
     w.culprit.set(Tracked::NONE);
+    w.shell_fullscreen.set(false);
     Verdict::off()
 }
 
@@ -596,7 +634,7 @@ fn track(w: &Watch, hwnd: HWND, mon: HMONITOR, rect: Option<&RECT>) -> Tracked {
         m.is_invalid() || mon.is_invalid() || m == mon
     };
     let spans = rect.is_some_and(|r| spans(w, hwnd, r));
-    let covers = spans && !is_ordinary_window(hwnd);
+    let covers = spans && rect.is_some_and(|r| !is_ordinary_window(hwnd, r));
     Tracked {
         hwnd,
         spans,
@@ -630,14 +668,47 @@ fn spans(w: &Watch, hwnd: HWND, mon: &RECT) -> bool {
     !SHELL_CLASSES.contains(&class.as_str())
 }
 
+/// True cuando el área cliente de `hwnd` (en coordenadas de pantalla) cubre
+/// por completo el rectángulo del monitor `mon`. Los navegadores modernos
+/// (Brave, Chrome, Edge, Firefox) suelen conservar `WS_CAPTION`/`WS_THICKFRAME`
+/// en `GWL_STYLE` al pasar a F11 o vídeo en pantalla completa, pero su área
+/// cliente ocupa todo el monitor (incluyendo la zona de la barra de tareas).
+fn client_covers_monitor(hwnd: HWND, mon: &RECT) -> bool {
+    unsafe {
+        let mut cr = RECT::default();
+        if GetClientRect(hwnd, &mut cr).is_err() {
+            return false;
+        }
+        let mut origin = POINT { x: cr.left, y: cr.top };
+        if !ClientToScreen(hwnd, &mut origin).as_bool() {
+            return false;
+        }
+        let screen = RECT {
+            left: origin.x,
+            top: origin.y,
+            right: origin.x + (cr.right - cr.left),
+            bottom: origin.y + (cr.bottom - cr.top),
+        };
+        contains(&screen, mon)
+    }
+}
+
 /// Maximized or framed (caption / sizing border): an ordinary app window.
 /// On a monitor without a taskbar, or with an auto-hiding one, a maximized
 /// window spills over the whole monitor without being full screen; browsers,
-/// video players and borderless games drop their frame for full screen.
-fn is_ordinary_window(hwnd: HWND) -> bool {
+/// video players and borderless games drop their frame for full screen — or,
+/// in Chromium/Firefox, extend their client area across the whole monitor
+/// while un-maximized (`!IsZoomed`).
+fn is_ordinary_window(hwnd: HWND, mon: &RECT) -> bool {
     unsafe {
+        if IsZoomed(hwnd).as_bool() {
+            return true;
+        }
+        if client_covers_monitor(hwnd, mon) {
+            return false;
+        }
         let style = GetWindowLongW(hwnd, GWL_STYLE) as u32;
-        IsZoomed(hwnd).as_bool() || style & WS_CAPTION.0 == WS_CAPTION.0 || style & WS_THICKFRAME.0 != 0
+        style & WS_CAPTION.0 == WS_CAPTION.0 || style & WS_THICKFRAME.0 != 0
     }
 }
 
@@ -657,6 +728,52 @@ fn is_cloaked(hwnd: HWND) -> bool {
         )
     };
     ok.is_ok() && cloaked != 0
+}
+
+/// True cuando la ventana en primer plano es una aplicación real visible en el
+/// monitor del notch (ni el escritorio, ni la barra de tareas, ni menús/popups
+/// del sistema, ni ventanas minimizadas/ocultas, ni el propio Notchi).
+pub fn is_app_window_active(island_hwnd: HWND) -> bool {
+    const EXTRA_SHELL: [&str; 5] = [
+        "Shell_InputSwitchTopLevelWindow",
+        "ControlCenterWindow",
+        "Windows.UI.Composition.DesktopWindowContentBridge",
+        "DesktopExplorerHost",
+        "SearchHost",
+    ];
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_invalid() || !IsWindow(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
+            return false;
+        }
+        if hwnd == GetDesktopWindow() || hwnd == GetShellWindow() || is_cloaked(hwnd) {
+            return false;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid == 0 || pid == GetCurrentProcessId() {
+            return false;
+        }
+        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        if (ex & WS_EX_TOOLWINDOW.0 != 0) && (ex & WS_EX_APPWINDOW.0 == 0) {
+            return false;
+        }
+        let mut r = RECT::default();
+        if GetWindowRect(hwnd, &mut r).is_err() || (r.right - r.left) < 80 || (r.bottom - r.top) < 80 {
+            return false;
+        }
+        if !island_hwnd.is_invalid() {
+            let fg_mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
+            let is_mon = MonitorFromWindow(island_hwnd, MONITOR_DEFAULTTOPRIMARY);
+            if fg_mon.is_invalid() || (!is_mon.is_invalid() && fg_mon != is_mon) {
+                return false;
+            }
+        }
+        let class = class_name(hwnd);
+        !SHELL_CLASSES.contains(&class.as_str())
+            && !POPUP_CLASSES.contains(&class.as_str())
+            && !EXTRA_SHELL.contains(&class.as_str())
+    }
 }
 
 /// The class of the first window above the island in the z-order that

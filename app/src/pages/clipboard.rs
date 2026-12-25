@@ -19,6 +19,8 @@ const MANY: Text = Text::new("copiados", "copied");
 const COPIED: Text = Text::new("Copiado", "Copied");
 const CLEAR: Text = Text::new("Borrar todo", "Clear all");
 const SURE: Text = Text::new("¿Seguro?", "Sure?");
+const SEARCH_PLACEHOLDER: Text = Text::new("Buscar…", "Search…");
+const NO_MATCH: Text = Text::new("Sin resultados", "No matches");
 
 /// La fila de arriba y la lista, relativas al cuerpo (las del Shelf).
 const TOP_ROW: Rect = Rect::new(40.0, 36.0, 340.0, 18.0);
@@ -45,6 +47,8 @@ pub const ACCENT: Color = Color::hex(0x0A84FF);
 pub struct ClipUi {
     /// Primera fila a la vista.
     pub scroll: usize,
+    /// Filtro de búsqueda.
+    pub search: String,
     /// Hasta cuándo un clic en Vaciar vacía (0: no está armado).
     pub clear_armed_until: f64,
     /// Hasta cuándo la fila de arriba dice "Copiado".
@@ -79,9 +83,9 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
         cu.clear_armed_until = 0.0;
     }
 
-    let n = st.clips.items.len();
+    let total_n = st.clips.items.len();
     let list = at(LIST);
-    if n == 0 {
+    if total_n == 0 {
         cu.scroll = 0;
         let content = Rect::new(list.x, at(TOP_ROW).y, list.w, list.bottom() - at(TOP_ROW).y);
         let icon = Rect::new(
@@ -96,7 +100,52 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
         return;
     }
 
+    // La fila de arriba: contador (o "Copiado"), buscador y Vaciar.
+    let row = at(TOP_ROW);
+    let mut right_edge = row.right();
+    if st.clips.items.iter().any(|c| !c.pinned) {
+        let armed = st.ui.clipboard.clear_armed_until > 0.0;
+        let label = if armed { SURE } else { CLEAR };
+        let w = ui.pill_width(&label, false, true);
+        let r = Rect::new(row.right() - w, row.center().y - PILL_H / 2.0, w, PILL_H);
+        let style = if armed {
+            PillStyle::UtilityAccent(palette::RED)
+        } else {
+            PillStyle::Utility
+        };
+        if ui.pill(wid("clip.clear"), r, &label, None, style).clicked {
+            if armed {
+                st.ui.clipboard.clear_armed_until = 0.0;
+                st.ui.clipboard.scroll = 0;
+                cmds.push(Command::Clip(ClipCmd::Clear));
+            } else {
+                st.ui.clipboard.clear_armed_until = now + CLEAR_ARM_S;
+            }
+        }
+        right_edge = r.x - 6.0;
+    }
+    let search_w = 136.0f32.min((right_edge - row.x - 86.0).max(60.0));
+    let search_r = Rect::new(right_edge - search_w, row.center().y - PILL_H / 2.0, search_w, PILL_H);
+    let _ = ui.text_field(wid("clip.search"), search_r, &mut st.ui.clipboard.search, &SEARCH_PLACEHOLDER, 80);
+
+    let filtered = st.clips.filtered(&st.ui.clipboard.search);
+    let n = filtered.len();
+    let label_r = Rect::new(row.x, row.y, (search_r.x - 6.0 - row.x).max(0.0), row.h);
+    if now < st.ui.clipboard.copied_until {
+        ui.c.text(&COPIED, label_r, &TextStyle::new(TEXT_SIZE).color(ACCENT));
+    } else {
+        ui.c.text(&count_label(n), label_r, &TextStyle::new(TEXT_SIZE).color(palette::TEXT_DIM));
+    }
+
+    if n == 0 {
+        st.ui.clipboard.scroll = 0;
+        ui.c.text(&NO_MATCH, list, &TextStyle::new(TEXT_SIZE).color(palette::TEXT_DIM).center());
+        st.cmds.extend(cmds);
+        return;
+    }
+
     // La rueda solo desplaza si no caben todas; si caben, cambia de página.
+    let cu = &mut st.ui.clipboard;
     if n > VISIBLE {
         let w = ui.wheel_in(list);
         if w != 0.0 {
@@ -106,7 +155,7 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
     cu.scroll = cu.scroll.min(n.saturating_sub(VISIBLE));
     let first = cu.scroll;
 
-    for (row, clip) in st.clips.ordered().skip(first).take(VISIBLE).enumerate() {
+    for (row, clip) in filtered.into_iter().skip(first).take(VISIBLE).enumerate() {
         let r = Rect::new(list.x, list.y + row as f32 * ROW_H, list.w, ROW_H);
         let id = clip.id;
         let resp = ui.interact(wid_n("clip.row", id), r, CursorKind::Hand);
@@ -143,42 +192,14 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
                 .clicked
         {
             cmds.push(Command::Clip(ClipCmd::Remove(id)));
+        } else if let Some((dx, dy)) = resp.drag {
+            if dx.hypot(dy) > 6.0 && !ui.hovered(pin_r) && !ui.hovered(close_r) {
+                cmds.push(Command::Clip(ClipCmd::DragOut(id)));
+            }
         } else if resp.clicked && !ui.hovered(pin_r) && !ui.hovered(close_r) {
             cmds.push(Command::Clip(ClipCmd::Copy(id)));
             st.ui.clipboard.copied_until = now + COPIED_S;
         }
-    }
-
-    // La fila de arriba: el contador (o "Copiado") y Vaciar si hay sin fijar.
-    let cu = &mut st.ui.clipboard;
-    let row = at(TOP_ROW);
-    let mut left = row.right();
-    if st.clips.items.iter().any(|c| !c.pinned) {
-        let armed = cu.clear_armed_until > 0.0;
-        let label = if armed { SURE } else { CLEAR };
-        let w = ui.pill_width(&label, false, true);
-        let r = Rect::new(row.right() - w, row.center().y - PILL_H / 2.0, w, PILL_H);
-        let style = if armed {
-            PillStyle::UtilityAccent(palette::RED)
-        } else {
-            PillStyle::Utility
-        };
-        if ui.pill(wid("clip.clear"), r, &label, None, style).clicked {
-            if armed {
-                cu.clear_armed_until = 0.0;
-                cu.scroll = 0;
-                cmds.push(Command::Clip(ClipCmd::Clear));
-            } else {
-                cu.clear_armed_until = now + CLEAR_ARM_S;
-            }
-        }
-        left = r.x;
-    }
-    let label_r = Rect::new(row.x, row.y, (left - 6.0 - row.x).max(0.0), row.h);
-    if now < cu.copied_until {
-        ui.c.text(&COPIED, label_r, &TextStyle::new(TEXT_SIZE).color(ACCENT));
-    } else {
-        ui.c.text(&count_label(n), label_r, &TextStyle::new(TEXT_SIZE).color(palette::TEXT_DIM));
     }
 
     st.cmds.extend(cmds);

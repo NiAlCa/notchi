@@ -6,6 +6,7 @@ pub mod backdrop;
 pub mod bluetooth;
 pub mod brightness;
 pub mod clipboard;
+pub mod dpapi;
 pub mod fullscreen;
 pub mod gamepad;
 pub mod hid_battery;

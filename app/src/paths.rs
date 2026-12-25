@@ -45,6 +45,11 @@ pub fn clipboard_path() -> PathBuf {
     data_dir().join("clipboard.json")
 }
 
+/// Las notas rápidas en Markdown.
+pub fn notes_path() -> PathBuf {
+    data_dir().join("notes.json")
+}
+
 pub fn log_path() -> PathBuf {
     cache_dir().join("notchi.log")
 }

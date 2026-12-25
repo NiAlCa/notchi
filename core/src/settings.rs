@@ -50,7 +50,7 @@ fn or_u8<'de, D: serde::Deserializer<'de>, const V: u8>(d: D) -> Result<u8, D::E
 
 fn or_scale<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
     let v = serde_json::Value::deserialize(d)?;
-    Ok(v.as_f64().map(|n| n as f32).unwrap_or(1.0))
+    Ok(v.as_f64().map(|n| n as f32).unwrap_or(1.3))
 }
 
 /// En qué monitor vive el notch.
@@ -93,6 +93,16 @@ impl HoverOpen {
     }
 }
 
+/// Modo del notch cerrado: normal, siempre minimalista, o dinámico
+/// (minimalista cuando hay una ventana activa, normal al pasar el cursor).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MinimalMode {
+    #[default]
+    Normal,
+    Minimal,
+    Dynamic,
+}
+
 /// Qué hace el clic derecho sobre el notch (D135).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RightClick {
@@ -123,7 +133,7 @@ impl Style {
 
 /// Las claves de las páginas, en su orden de serie (el de `PageKind::ALL` en
 /// la app; un test lo vigila).
-pub const PAGE_KEYS: [&str; 7] = ["music", "pomodoro", "water", "shelf", "todo", "devices", "clipboard"];
+pub const PAGE_KEYS: [&str; 8] = ["music", "pomodoro", "water", "shelf", "todo", "devices", "clipboard", "notes"];
 
 /// El orden en que el usuario quiere las páginas (D128): una permutación de
 /// los índices de [`PAGE_KEYS`]. Se guarda como la lista de claves; una clave
@@ -238,6 +248,9 @@ pub struct PageToggles {
     /// El historial del portapapeles (D142): encendida de serie.
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub clipboard: bool,
+    /// Notas rápidas en Markdown: encendida de serie.
+    #[serde(deserialize_with = "or_bool::<_, true>")]
+    pub notes: bool,
     /// El orden de las páginas (D128).
     pub order: PageOrder,
 }
@@ -252,6 +265,7 @@ impl Default for PageToggles {
             todo: true,
             devices: false,
             clipboard: true,
+            notes: true,
             order: PageOrder::default(),
         }
     }
@@ -458,6 +472,10 @@ pub struct Settings {
     pub mascot: bool,
     #[serde(deserialize_with = "or_bool::<_, false>")]
     pub minimal: bool,
+    /// Modo del notch cerrado (Normal / Minimal / Dynamic). Si falta en un
+    /// `settings.json` antiguo, se deduce de `minimal`.
+    #[serde(default, deserialize_with = "lenient")]
+    pub minimal_mode: Option<MinimalMode>,
     /// Escala del notch sobre la de Windows: 0.8 ..= 1.6.
     #[serde(deserialize_with = "or_scale")]
     pub scale: f32,
@@ -546,7 +564,8 @@ impl Default for Settings {
             autostart: true,
             mascot: true,
             minimal: false,
-            scale: 1.0,
+            minimal_mode: None,
+            scale: 1.3,
             hide_fullscreen: true,
             hide_in_capture: false,
             follow_rusty_skin: false,
@@ -656,6 +675,21 @@ pub fn next_monitor(choice: &MonitorChoice, connected: &[(String, String, bool)]
 }
 
 impl Settings {
+    /// El modo efectivo del notch cerrado (respeta `minimal` en archivos antiguos).
+    pub fn effective_minimal_mode(&self) -> MinimalMode {
+        self.minimal_mode.unwrap_or(if self.minimal {
+            MinimalMode::Minimal
+        } else {
+            MinimalMode::Normal
+        })
+    }
+
+    /// Cambia el modo del notch cerrado manteniendo `minimal` sincronizado.
+    pub fn set_minimal_mode(&mut self, mode: MinimalMode) {
+        self.minimal_mode = Some(mode);
+        self.minimal = matches!(mode, MinimalMode::Minimal);
+    }
+
     /// Elige el estilo del notch. Pasar al Esmerilado o al Líquido enciende
     /// "Ocultar en capturas", que el cristal necesita para ver lo de detrás;
     /// el usuario puede apagarlo después (D118).
@@ -779,12 +813,12 @@ mod tests {
     #[test]
     fn the_page_order_survives_unknown_repeated_and_missing_keys() {
         let o = PageOrder::from_keys(&["todo", "nope", "music", "todo"]);
-        assert_eq!(o.keys(), ["todo", "music", "pomodoro", "water", "shelf", "devices", "clipboard"]);
+        assert_eq!(o.keys(), ["todo", "music", "pomodoro", "water", "shelf", "devices", "clipboard", "notes"]);
         let mut s = Settings::default();
         s.pages.order = o;
         let json = serde_json::to_string(&s).unwrap();
         assert!(
-            json.contains(r#""order":["todo","music","pomodoro","water","shelf","devices","clipboard"]"#),
+            json.contains(r#""order":["todo","music","pomodoro","water","shelf","devices","clipboard","notes"]"#),
             "{json}"
         );
         let back: Settings = serde_json::from_str(&json).unwrap();
@@ -803,9 +837,9 @@ mod tests {
         o.shift(1, -1);
         assert_eq!(o.keys()[..2], ["pomodoro", "music"]);
         o.shift(0, -1);
-        o.shift(6, 1);
+        o.shift(7, 1);
         o.shift(9, 1);
-        assert_eq!(o.keys(), ["pomodoro", "music", "water", "shelf", "todo", "devices", "clipboard"]);
+        assert_eq!(o.keys(), ["pomodoro", "music", "water", "shelf", "todo", "devices", "clipboard", "notes"]);
     }
 
     #[test]
@@ -976,6 +1010,7 @@ b	c"
             todo: false,
             devices: false,
             clipboard: false,
+            notes: false,
             order: PageOrder::default(),
         };
         assert!(s.sanitized().pages.music);
@@ -1124,8 +1159,9 @@ b	c"
         let s: Settings =
             serde_json::from_str(r#"{"settings_version":5,"pages":{"order":["todo","music","pomodoro","water","shelf","apps"]}}"#).unwrap();
         assert_eq!(s.pages.order.keys().first(), Some(&"todo"));
-        assert_eq!(s.pages.order.keys().last(), Some(&"clipboard"));
+        assert_eq!(s.pages.order.keys().last(), Some(&"notes"));
         assert_eq!(s.pages.order.keys()[5], "devices");
+        assert_eq!(s.pages.order.keys()[6], "clipboard");
     }
 
     #[test]

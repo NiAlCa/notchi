@@ -6,6 +6,7 @@ pub mod devices;
 pub mod header;
 pub mod lyrics;
 pub mod music;
+pub mod notes;
 pub mod planner;
 pub mod pomodoro;
 pub mod shelf;
@@ -28,10 +29,12 @@ pub enum PageKind {
     Devices,
     /// El historial del portapapeles (D142).
     Clipboard,
+    /// Notas rápidas en Markdown.
+    Notes,
 }
 
 impl PageKind {
-    pub const ALL: [PageKind; 7] = [
+    pub const ALL: [PageKind; 8] = [
         PageKind::Music,
         PageKind::Pomodoro,
         PageKind::Water,
@@ -39,6 +42,7 @@ impl PageKind {
         PageKind::Todo,
         PageKind::Devices,
         PageKind::Clipboard,
+        PageKind::Notes,
     ];
 
     pub fn index(self) -> usize {
@@ -86,6 +90,7 @@ impl PageKind {
             PageKind::Todo => notchi_core::t!("Tareas", "Tasks"),
             PageKind::Devices => notchi_core::t!("Dispositivos", "Devices"),
             PageKind::Clipboard => notchi_core::t!("Portapapeles", "Clipboard"),
+            PageKind::Notes => notchi_core::t!("Notas", "Notes"),
         }
     }
 
@@ -99,6 +104,7 @@ impl PageKind {
             PageKind::Todo => "todo",
             PageKind::Devices => "devices",
             PageKind::Clipboard => "clipboard",
+            PageKind::Notes => "notes",
         }
     }
 
@@ -139,6 +145,7 @@ pub fn draw(kind: PageKind, ui: &mut Ui, st: &mut AppState, body: Rect) {
         PageKind::Shelf => shelf::draw(ui, st, body),
         PageKind::Devices => devices::draw(ui, st, body),
         PageKind::Clipboard => clipboard::draw(ui, st, body),
+        PageKind::Notes => notes::draw(ui, st, body),
     }
 }
 
@@ -184,6 +191,7 @@ fn page_on(k: PageKind, p: &notchi_core::settings::PageToggles) -> bool {
         PageKind::Todo => p.todo,
         PageKind::Devices => p.devices,
         PageKind::Clipboard => p.clipboard,
+        PageKind::Notes => p.notes,
     }
 }
 
@@ -215,7 +223,8 @@ mod tests {
                 "Estante",
                 "Tareas",
                 "Dispositivos",
-                "Portapapeles"
+                "Portapapeles",
+                "Notas"
             ]
         );
     }
@@ -224,7 +233,7 @@ mod tests {
     fn page_titles_in_english() {
         let _en = notchi_core::i18n::scoped(notchi_core::i18n::Lang::En);
         let t: Vec<&str> = PageKind::ALL.iter().map(|p| p.title()).collect();
-        assert_eq!(t, ["Music & video", "Pomodoro", "Water", "Shelf", "Tasks", "Devices", "Clipboard"]);
+        assert_eq!(t, ["Music & video", "Pomodoro", "Water", "Shelf", "Tasks", "Devices", "Clipboard", "Notes"]);
     }
 
     #[test]
@@ -244,6 +253,7 @@ mod tests {
             todo: false,
             devices: false,
             clipboard: false,
+            notes: false,
             order: Default::default(),
         };
         assert_eq!(next_enabled_page(PageKind::Todo, &only_music), PageKind::Music);
@@ -254,12 +264,13 @@ mod tests {
                 PageKind::Pomodoro,
                 PageKind::Shelf,
                 PageKind::Todo,
-                PageKind::Clipboard
+                PageKind::Clipboard,
+                PageKind::Notes
             ]
         );
         assert_eq!(PageKind::Pomodoro.next_on(&no_water), PageKind::Shelf);
         assert_eq!(PageKind::Shelf.prev_on(&no_water), PageKind::Pomodoro);
-        assert_eq!(PageKind::Music.prev_on(&no_water), PageKind::Clipboard);
+        assert_eq!(PageKind::Music.prev_on(&no_water), PageKind::Notes);
     }
 
     #[test]
@@ -283,12 +294,13 @@ mod tests {
                 PageKind::Shelf,
                 PageKind::Music,
                 PageKind::Pomodoro,
-                PageKind::Clipboard
+                PageKind::Clipboard,
+                PageKind::Notes
             ]
         );
         assert_eq!(PageKind::Todo.next_on(&p), PageKind::Shelf);
         assert_eq!(PageKind::Shelf.next_on(&p), PageKind::Music, "salta el agua, apagada");
-        assert_eq!(PageKind::Todo.prev_on(&p), PageKind::Clipboard, "da la vuelta");
+        assert_eq!(PageKind::Todo.prev_on(&p), PageKind::Notes, "da la vuelta");
         assert_eq!(
             next_enabled_page(PageKind::Water, &p),
             PageKind::Music,
@@ -300,9 +312,10 @@ mod tests {
     fn page_order_wraps() {
         assert_eq!(PageKind::Todo.next(), PageKind::Devices);
         assert_eq!(PageKind::Devices.next(), PageKind::Clipboard);
-        assert_eq!(PageKind::Clipboard.next(), PageKind::Music);
-        assert_eq!(PageKind::Music.prev(), PageKind::Clipboard);
-        assert_eq!(PageKind::ALL.len(), 7);
+        assert_eq!(PageKind::Clipboard.next(), PageKind::Notes);
+        assert_eq!(PageKind::Notes.next(), PageKind::Music);
+        assert_eq!(PageKind::Music.prev(), PageKind::Notes);
+        assert_eq!(PageKind::ALL.len(), 8);
         assert_eq!(PageKind::Music.next(), PageKind::Pomodoro);
     }
 

@@ -436,19 +436,38 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         glass_controls::draw(ui, ctl, p, s);
     }
     let rows = p.card(ui, ctl, &[RowKind::TwoLine, RowKind::TwoLine]);
-    switch_row(
-        ui,
-        ctl,
-        rows[0],
-        "set.minimal",
-        None,
-        t!("Minimalista", "Minimal"),
-        Some(t!(
-            "El notch cerrado se queda en una raya",
-            "The closed notch shrinks to a thin line"
-        )),
-        &mut s.minimal,
-    );
+    {
+        use notchi_core::settings::MinimalMode;
+        const MODES: [MinimalMode; 3] = [MinimalMode::Normal, MinimalMode::Minimal, MinimalMode::Dynamic];
+        let slot = row(
+            ui,
+            rows[0],
+            None,
+            t!("Modo del notch cerrado", "Closed notch mode"),
+            Some(t!(
+                "Normal, raya minimalista o dinámico con ventana activa",
+                "Normal, thin minimal bar, or dynamic with active window"
+            )),
+            SEGMENTED_W,
+            ctl.c(),
+        );
+        let cur = s.effective_minimal_mode();
+        let at = MODES.iter().position(|m| *m == cur).unwrap_or(0);
+        if let Some(i) = dropdown(
+            ui,
+            ctl,
+            wid("set.minimal_mode"),
+            slot,
+            &[
+                t!("Normal", "Normal"),
+                t!("Minimalista", "Minimal"),
+                t!("Dinámico", "Dynamic"),
+            ],
+            at,
+        ) {
+            s.set_minimal_mode(MODES[i]);
+        }
+    }
     switch_row(
         ui,
         ctl,
@@ -570,7 +589,7 @@ fn style_preview(ui: &mut Ui, r: Rect, style: Style) {
 }
 
 fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
-    let rows = p.card(ui, ctl, &[RowKind::Plain; 7]);
+    let rows = p.card(ui, ctl, &[RowKind::Plain; 8]);
     let on = [
         s.pages.music,
         s.pages.pomodoro,
@@ -579,6 +598,7 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         s.pages.todo,
         s.pages.devices,
         s.pages.clipboard,
+        s.pages.notes,
     ]
     .iter()
     .filter(|v| **v)
@@ -596,7 +616,8 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
             3 => ("set.page.shelf", t!("Estante", "Shelf"), Icon::Tray, 0xFF9F0A),
             4 => ("set.page.todo", t!("Tareas", "Tasks"), Icon::ListChecks, 0xA78BFA),
             5 => ("set.page.devices", t!("Dispositivos", "Devices"), Icon::Battery, 0x30D158),
-            _ => ("set.page.clipboard", t!("Portapapeles", "Clipboard"), Icon::Clipboard, 0x0A84FF),
+            6 => ("set.page.clipboard", t!("Portapapeles", "Clipboard"), Icon::Clipboard, 0x0A84FF),
+            _ => ("set.page.notes", t!("Notas", "Notes"), Icon::File, 0xFFD60A),
         };
         let value = match page {
             0 => &mut s.pages.music,
@@ -605,7 +626,8 @@ fn pages(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
             3 => &mut s.pages.shelf,
             4 => &mut s.pages.todo,
             5 => &mut s.pages.devices,
-            _ => &mut s.pages.clipboard,
+            6 => &mut s.pages.clipboard,
+            _ => &mut s.pages.notes,
         };
         let slot_r = row(ui, r, Some((icon, Color::hex(color))), title, None, SWITCH_W + MOVE_W, c);
         let mut v = *value;

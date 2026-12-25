@@ -34,6 +34,12 @@ pub enum TodoCmd {
         title: String,
         date: Option<Date>,
     },
+    /// Una tarea nueva con hora opcional (recordatorio en lenguaje natural).
+    AddWithTime {
+        title: String,
+        date: Option<Date>,
+        time: Option<u16>,
+    },
     /// Marcar como hecha (una repetida: lo de hoy, y pasa a su siguiente fecha).
     Check(u64),
     /// Reabrir; en una repetida, quitar la marca de ese día (D68).
@@ -80,6 +86,8 @@ pub enum Command {
     AnswerAutostart(bool),
     /// La página Portapapeles (D142).
     Clip(ClipCmd),
+    /// La página Notas rápidas en Markdown.
+    Notes(NotesCmd),
     /// Pedir una ronda de lecturas de batería de los dispositivos.
     RefreshDevices,
     /// Al reproductor activo.
@@ -112,11 +120,26 @@ pub enum Command {
     Quit,
 }
 
+/// Lo que pide la página Notas rápidas en Markdown.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum NotesCmd {
+    /// Crear una nota nueva vacía (y pasar a editar).
+    New,
+    /// Guardar el cuerpo Markdown de una nota.
+    SetBody(u64, String),
+    /// Alternar una casilla `- [ ]` ↔ `- [x]` en una línea.
+    ToggleCheck(u64, usize),
+    /// Borrar una nota.
+    Delete(u64),
+}
+
 /// Lo que pide la página Portapapeles (D142).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClipCmd {
     /// Volver a copiar una entrada.
     Copy(u64),
+    /// Sacar una entrada de texto arrastrándola (arrastre OLE modal).
+    DragOut(u64),
     /// Fijarla o soltarla.
     Pin(u64, bool),
     Remove(u64),

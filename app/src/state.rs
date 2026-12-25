@@ -240,6 +240,7 @@ pub struct PageUiState {
     pub planner: crate::pages::planner::PlannerUi,
     pub shelf: crate::pages::shelf::ShelfUi,
     pub clipboard: crate::pages::clipboard::ClipUi,
+    pub notes: crate::pages::notes::NotesUi,
 }
 
 pub struct AppState {
@@ -293,6 +294,10 @@ pub struct AppState {
     /// El historial del portapapeles (D142): en memoria; en `clipboard.json`
     /// solo con `keep_clipboard`.
     pub clips: notchi_core::cliphist::ClipHistory,
+    /// Notas rápidas en Markdown (`notes.json`).
+    pub notes: notchi_core::notes::Notes,
+    /// En modo Dinámico: hay una ventana de aplicación activa en primer plano.
+    pub dynamic_minimal: bool,
 }
 
 impl AppState {
@@ -335,6 +340,8 @@ impl AppState {
             devices_round_s: None,
             shelf_thumbs: std::collections::HashMap::new(),
             clips: Default::default(),
+            notes: Default::default(),
+            dynamic_minimal: false,
         }
     }
 

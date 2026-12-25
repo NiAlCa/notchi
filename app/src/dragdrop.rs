@@ -334,3 +334,128 @@ pub fn drag_out(paths: &[String]) -> windows::core::Result<DragOutcome> {
         })
     }
 }
+
+/// Formato `CF_UNICODETEXT` en memoria global.
+fn unicode_text_format() -> FORMATETC {
+    use windows::Win32::System::Ole::CF_UNICODETEXT;
+    FORMATETC {
+        cfFormat: CF_UNICODETEXT.0,
+        ptd: std::ptr::null_mut(),
+        dwAspect: DVASPECT_CONTENT.0,
+        lindex: -1,
+        tymed: TYMED_HGLOBAL.0 as u32,
+    }
+}
+
+#[implement(IDataObject)]
+struct TextDataObject {
+    utf16: Vec<u16>,
+}
+
+impl windows::Win32::System::Com::IDataObject_Impl for TextDataObject_Impl {
+    fn GetData(&self, pformatetcin: *const FORMATETC) -> windows::core::Result<windows::Win32::System::Com::STGMEDIUM> {
+        use std::mem::ManuallyDrop;
+        use windows::Win32::Foundation::{DV_E_FORMATETC, E_OUTOFMEMORY};
+        use windows::Win32::System::Com::{STGMEDIUM, STGMEDIUM_0};
+        use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+        use windows::Win32::System::Ole::CF_UNICODETEXT;
+
+        if pformatetcin.is_null() {
+            return Err(DV_E_FORMATETC.into());
+        }
+        let fmt = unsafe { &*pformatetcin };
+        if fmt.cfFormat != CF_UNICODETEXT.0 || (fmt.tymed & TYMED_HGLOBAL.0 as u32) == 0 {
+            return Err(DV_E_FORMATETC.into());
+        }
+        let byte_len = self.utf16.len() * 2;
+        unsafe {
+            let h = GlobalAlloc(GMEM_MOVEABLE, byte_len).map_err(|_| windows::core::Error::from(E_OUTOFMEMORY))?;
+            let dst = GlobalLock(h) as *mut u16;
+            if dst.is_null() {
+                return Err(E_OUTOFMEMORY.into());
+            }
+            std::ptr::copy_nonoverlapping(self.utf16.as_ptr(), dst, self.utf16.len());
+            let _ = GlobalUnlock(h);
+            Ok(STGMEDIUM {
+                tymed: TYMED_HGLOBAL.0 as u32,
+                u: STGMEDIUM_0 { hGlobal: h },
+                pUnkForRelease: ManuallyDrop::new(None),
+            })
+        }
+    }
+
+    fn GetDataHere(&self, _pformatetc: *const FORMATETC, _pmedium: *mut windows::Win32::System::Com::STGMEDIUM) -> windows::core::Result<()> {
+        Err(windows::Win32::Foundation::E_NOTIMPL.into())
+    }
+
+    fn QueryGetData(&self, pformatetc: *const FORMATETC) -> HRESULT {
+        use windows::Win32::Foundation::DV_E_FORMATETC;
+        use windows::Win32::System::Ole::CF_UNICODETEXT;
+        if pformatetc.is_null() {
+            return DV_E_FORMATETC;
+        }
+        let fmt = unsafe { &*pformatetc };
+        if fmt.cfFormat == CF_UNICODETEXT.0 && (fmt.tymed & TYMED_HGLOBAL.0 as u32) != 0 {
+            S_OK
+        } else {
+            DV_E_FORMATETC
+        }
+    }
+
+    fn GetCanonicalFormatEtc(&self, _pformatectin: *const FORMATETC, pformatetcout: *mut FORMATETC) -> HRESULT {
+        if !pformatetcout.is_null() {
+            unsafe { (*pformatetcout).ptd = std::ptr::null_mut() };
+        }
+        windows::Win32::Foundation::DATA_S_SAMEFORMATETC
+    }
+
+    fn SetData(
+        &self,
+        _pformatetc: *const FORMATETC,
+        _pmedium: *const windows::Win32::System::Com::STGMEDIUM,
+        _frelease: BOOL,
+    ) -> windows::core::Result<()> {
+        Err(windows::Win32::Foundation::E_NOTIMPL.into())
+    }
+
+    fn EnumFormatEtc(&self, dwdirection: u32) -> windows::core::Result<windows::Win32::System::Com::IEnumFORMATETC> {
+        use windows::Win32::Foundation::E_NOTIMPL;
+        use windows::Win32::System::Com::DATADIR_GET;
+        use windows::Win32::UI::Shell::SHCreateStdEnumFmtEtc;
+        if dwdirection != DATADIR_GET.0 as u32 {
+            return Err(E_NOTIMPL.into());
+        }
+        unsafe { SHCreateStdEnumFmtEtc(&[unicode_text_format()]) }
+    }
+
+    fn DAdvise(
+        &self,
+        _pformatetc: *const FORMATETC,
+        _advf: u32,
+        _padvsink: Option<&windows::Win32::System::Com::IAdviseSink>,
+    ) -> windows::core::Result<u32> {
+        Err(windows::Win32::Foundation::OLE_E_ADVISENOTSUPPORTED.into())
+    }
+
+    fn DUnadvise(&self, _dwconnection: u32) -> windows::core::Result<()> {
+        Err(windows::Win32::Foundation::OLE_E_ADVISENOTSUPPORTED.into())
+    }
+
+    fn EnumDAdvise(&self) -> windows::core::Result<windows::Win32::System::Com::IEnumSTATDATA> {
+        Err(windows::Win32::Foundation::OLE_E_ADVISENOTSUPPORTED.into())
+    }
+}
+
+/// Saca texto plano (`CF_UNICODETEXT`) con un arrastre OLE modal.
+pub fn drag_out_text(text: &str) -> windows::core::Result<bool> {
+    let mut utf16: Vec<u16> = text.encode_utf16().collect();
+    utf16.push(0);
+    let data: IDataObject = TextDataObject { utf16 }.into();
+    let source: IDropSource = DropSource.into();
+    let mut effect = DROPEFFECT_NONE;
+    let was = DRAGGING_OUT.swap(true, Ordering::Relaxed);
+    let hr = unsafe { DoDragDrop(&data, &source, DROPEFFECT_COPY, &mut effect) };
+    DRAGGING_OUT.store(was, Ordering::Relaxed);
+    hr.ok()?;
+    Ok(hr == DRAGDROP_S_DROP)
+}

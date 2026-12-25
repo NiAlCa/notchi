@@ -183,6 +183,19 @@ impl ClipHistory {
             .chain(self.items.iter().filter(|c| !c.pinned))
     }
 
+    /// Las entradas que coinciden con `query` (sin distinguir mayúsculas),
+    /// en el orden de la página (fijadas primero). Con `query` vacío devuelve
+    /// todas.
+    pub fn filtered(&self, query: &str) -> Vec<&Clip> {
+        let q = query.trim().to_lowercase();
+        if q.is_empty() {
+            return self.ordered().collect();
+        }
+        self.ordered()
+            .filter(|c| c.text.to_lowercase().contains(&q) || c.line.to_lowercase().contains(&q))
+            .collect()
+    }
+
     /// Repara lo leído de disco: quita vacías y repetidas, corta textos,
     /// acota cuántas hay, rehace las líneas y los ids repetidos o a 0.
     pub fn sanitize(&mut self) {
@@ -377,5 +390,19 @@ mod tests {
         let _en = crate::i18n::scoped(crate::i18n::Lang::En);
         assert_eq!(age_label(100, 90), "now");
         assert_eq!(age_label(1_000_000, 1_000_000 - 90_000), "yesterday");
+    }
+
+    #[test]
+    fn filtered_matches_case_insensitively_and_keeps_pinned_first() {
+        let mut h = ClipHistory::default();
+        let a = h.add("Hola Mundo", 1).unwrap();
+        h.add("rust cargo test", 2);
+        h.add("hola RUST", 3);
+        h.set_pinned(a, true);
+        let hits: Vec<&str> = h.filtered("HOLA").into_iter().map(|c| c.text.as_str()).collect();
+        assert_eq!(hits, ["Hola Mundo", "hola RUST"]);
+        let all: Vec<&str> = h.filtered("  ").into_iter().map(|c| c.text.as_str()).collect();
+        assert_eq!(all.len(), 3);
+        assert!(h.filtered("nope").is_empty());
     }
 }
