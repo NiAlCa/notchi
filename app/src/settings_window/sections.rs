@@ -509,7 +509,7 @@ fn appearance(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         &[
             t!("Completa", "Full", "完整"),
             t!("Corta", "Short", "简短"),
-            t!("Día y mes", "Day and month", "日和月"),
+            t!("Día y mes", "Day and month", "月日"),
             t!("Números", "Numbers", "数字"),
         ],
         at,
@@ -945,7 +945,7 @@ fn mascot(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         ui,
         rows[1],
         None,
-        t!("Sale tras", "Appears after", "显示延迟"),
+        t!("Sale tras", "Appears after", "多久后出现"),
         None,
         SEGMENTED_W,
         ctl.c(),

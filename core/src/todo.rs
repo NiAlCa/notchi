@@ -65,7 +65,7 @@ impl Repeat {
     /// Cómo se llama en el editor.
     pub fn label(self) -> &'static str {
         match self {
-            Repeat::Never => crate::t!("Nunca", "Never", "从不"),
+            Repeat::Never => crate::t!("Nunca", "Never", "不重复"),
             Repeat::Daily => crate::t!("Cada día", "Every day", "每天"),
             Repeat::Weekdays => crate::t!("Entre semana", "Weekdays", "工作日"),
             Repeat::Weekly => crate::t!("Cada semana", "Every week", "每周"),

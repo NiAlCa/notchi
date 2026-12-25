@@ -83,7 +83,7 @@ impl Section {
     pub fn title(self) -> &'static str {
         match self {
             Section::General => t!("General", "General", "通用"),
-            Section::Display => t!("Pantalla", "Display", "显示器"),
+            Section::Display => t!("Pantalla", "Display", "显示"),
             Section::Appearance => t!("Apariencia", "Appearance", "外观"),
             Section::Pages => t!("Páginas", "Pages", "页面"),
             Section::Notices => t!("Avisos y HUD", "Notifications and HUD", "通知和 HUD"),

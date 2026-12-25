@@ -13,12 +13,12 @@ use notchi_core::i18n::Text;
 const EMPTY: Text = Text::new(
     "No hay dispositivos con batería conectados",
     "No devices with a battery connected",
-    "没有已连接且带电池的设备",
+    "未连接带电池的设备",
 );
 const OFF: Text = Text::new(
     "Active la lectura de la batería en Configuración > Dispositivos",
     "Turn on battery reading in Settings > Devices",
-    "请在设置 > 设备中开启电池读取",
+    "请在“设置 > 设备”中开启电量显示",
 );
 const CHARGING: Text = Text::new("cargando", "charging", "充电中");
 

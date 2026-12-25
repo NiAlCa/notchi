@@ -14,7 +14,7 @@ use notchi_core::i18n::Text;
 
 // Textos de la interfaz.
 const EMPTY: Text = Text::new("Todavía no se ha copiado nada", "Nothing copied yet", "还没有复制任何内容");
-const ONE: Text = Text::new("1 copiado", "1 copied", "已复制 1 项");
+const ONE: Text = Text::new("1 copiado", "1 copied", "1 项已复制");
 const MANY: Text = Text::new("copiados", "copied", "项已复制");
 const COPIED: Text = Text::new("Copiado", "Copied", "已复制");
 const CLEAR: Text = Text::new("Borrar todo", "Clear all", "全部清除");
@@ -26,7 +26,7 @@ const LIST: Rect = Rect::new(40.0, 58.0, 340.0, 66.0);
 const ROW_H: f32 = 22.0;
 /// Filas que caben en la lista.
 const VISIBLE: usize = 3;
-const AGE_W: f32 = 40.0;
+const AGE_W: f32 = 48.0;
 const BTN: f32 = 18.0;
 const ICON: f32 = 11.0;
 const EMPTY_ICON: f32 = 18.0;

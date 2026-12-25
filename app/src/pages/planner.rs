@@ -42,7 +42,7 @@ const NOTE_PLACEHOLDER: Text = Text::new("Añadir una nota…", "Add a note…",
 const HINT: Text = Text::new(
     "Pulse un día del calendario para moverla",
     "Click a day in the calendar to move it",
-    "点击日历中的某一天可将其移动",
+    "点击日历中的日期即可移动该任务",
 );
 const DELETE: Text = Text::new("Eliminar", "Delete", "删除");
 const DONE: Text = Text::new("Hecha", "Done", "已完成");
