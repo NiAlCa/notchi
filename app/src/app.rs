@@ -3414,7 +3414,7 @@ impl App {
         let threshold = self.st.settings.notices.battery_threshold;
         let p = self.st.power;
         let calm = quiet(now, self.resumed_at, RESUME_QUIET_S);
-        if self.st.pc_battery.observe(p.percent, p.charging, threshold, calm) {
+        if self.st.pc_battery.observe(p.percent, p.charging || p.ac_online, threshold, calm) {
             if let Some(percent) = p.percent {
                 self.offer_system(PeekKind::PcBattery { percent });
             }
