@@ -39,7 +39,7 @@ notch
 closed
   title: "Closed notch" group: "Notchi"
   visible: true
-  reset: ["lift_on_hover", "minimal", "mascot", "mascot_after_s", "mascot_character", "closed.formats", "closed.left", "closed.center", "closed.right", "closed.width", "closed.while_pomodoro.piece", "closed.while_pomodoro.slot", "closed.cover", "closed.cover_pause", "closed.cover_pause_battery", "closed.while_music.piece", "closed.while_music.slot", "closed.while_video.piece", "closed.while_video.slot"]
+  reset: ["lift_on_hover", "minimal", "mascot", "mascot_after_s", "mascot_character", "closed.formats", "closed.left", "closed.center", "closed.right", "closed.width", "closed.while_pomodoro.piece", "closed.while_pomodoro.slot", "closed.cover", "closed.cover_pause", "closed.cover_pause_battery", "closed.while_music.piece", "closed.while_music.slot", "closed.while_video.piece", "closed.while_video.slot", "closed.equalizer_fps"]
   special ClosedPreview ["set.closed.formats"]
   header "Normally"
   card ["set.closed.left", "set.closed.left.format", "set.closed.center", "set.closed.center.format", "set.closed.right", "set.closed.right.format", "set.closed.width"]
@@ -53,6 +53,8 @@ closed
   note "Plugging in the charger doesn't change any piece: a notice shows, and a bolt on the battery. By default, system resources are hidden on battery power; change it in Advanced." when None
   header "Shape"
   card ["set.minimal", "set.lift"]
+  header "Equalizer"
+  card ["set.closed.equalizer_fps"]
   header "Mascot"
   card ["set.mascot", "set.mascot.after", "set.mascot.character"]
   note "It doesn't appear while music is playing, in full screen or in minimal mode." when None

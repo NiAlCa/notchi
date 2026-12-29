@@ -80,7 +80,8 @@
     "while_pomodoro": { "piece": "pomodoro_seconds", "slot": "left" },
     "while_music": { "piece": "song", "slot": "right" },
     "while_video": { "piece": "time", "slot": "center" },
-    "formats": { "cpu": "icon", "counter=7": "of_total", "song": "artist_title" }
+    "formats": { "cpu": "icon", "counter=7": "of_total", "song": "artist_title" },
+    "equalizer_fps": 24
   },
   "time_format": "H12",
   "date_format": "Numeric",

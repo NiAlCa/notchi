@@ -1726,6 +1726,17 @@ set.closed.video.slot
   set 1: closed.while_video.slot="center"
   set 2: closed.while_video.slot="right"
   control: choice ["Left", "Center", "Right"]
+set.closed.equalizer_fps
+  keys: ["closed.equalizer_fps"]
+  section: closed layer: Shown
+  title: "Refresh rate"
+  subtitle: "Higher values use more CPU while music is playing"
+  words: "equalizer fps smooth speed cpu"
+  json closed.equalizer_fps=8
+  default: Int(8) shown "8 fps"
+  set 8:
+  set 30: closed.equalizer_fps=30
+  control: stepper 8..30 step 2 label "8 fps"
 set.lyrics_mode
   keys: ["lyrics_mode"]
   section: music layer: AllSettings

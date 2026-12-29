@@ -4,9 +4,12 @@
 
 /// Periodo base de la animación, en segundos.
 pub const PERIOD_S: f64 = 0.9;
-/// Frames por segundo del ecualizador con el notch cerrado (el reloj de
-/// frames redondea al divisor del refresco que quede por encima).
+/// Frames por segundo del ecualizador con el notch cerrado, de serie (el reloj
+/// de frames redondea al divisor del refresco que quede por encima).
 pub const FPS: f64 = 8.0;
+/// Rango configurable de frames por segundo del ecualizador cerrado.
+pub const FPS_MIN: u8 = 8;
+pub const FPS_MAX: u8 = 30;
 /// Altura (0..=1) de las barras en pausa.
 pub const REST_LEVEL: f32 = 0.3;
 

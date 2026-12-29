@@ -248,7 +248,8 @@
       "song": "artist_title",
       "cpu": "icon",
       "counter=7": "of_total"
-    }
+    },
+    "equalizer_fps": 24
   },
   "time_format": "H12",
   "date_format": "Numeric",

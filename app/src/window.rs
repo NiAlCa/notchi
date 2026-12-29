@@ -623,6 +623,35 @@ impl Drop for FrameClock {
     }
 }
 
+/// Cuánto dormir (segundos) antes de esperar el vblank que cumple `div`
+/// refrescos desde `last_post`, o `None` si ya toca esperar al vblank.
+fn ambient_nap_s(last_post: Option<f64>, now: f64, period: f64, div: u32) -> Option<f64> {
+    if div <= 1 {
+        return None;
+    }
+    let last = last_post?;
+    let nap = last + (div as f64 - 1.5) * period - now;
+    (nap > 0.001).then_some(nap)
+}
+
+/// Si en `t` ya han pasado al menos `div` refrescos desde `last_post`.
+/// Usa el tiempo transcurrido en lugar del `n` de `VsyncTimeline::lock`,
+/// porque con divisores altos (p. ej. 4 fps en 144/240 Hz, `div = 36..60`)
+/// una siesta supera `RESYNC_PERIODS` y el reloj devuelve `n = 1`.
+fn ambient_due(last_post: Option<f64>, t: f64, period: f64, div: u32) -> bool {
+    if div <= 1 {
+        return true;
+    }
+    let Some(last) = last_post else {
+        return true;
+    };
+    let elapsed = t - last;
+    if !elapsed.is_finite() || elapsed < 0.0 {
+        return true;
+    }
+    (elapsed / period + 0.25).floor() >= div as f64
+}
+
 fn clock_thread(s: Arc<ClockShared>, hwnd: SendHwnd) {
     let mut monitor = s.monitor.load(Ordering::Relaxed);
     let hmon = |m: isize| HMONITOR(m as *mut core::ffi::c_void);
@@ -633,8 +662,8 @@ fn clock_thread(s: Arc<ClockShared>, hwnd: SendHwnd) {
     // segundo mientras corre: los modos cambian sin avisar a un hilo de fondo).
     let mut checked_at = clock::mono();
     crate::pinfo!("frame clock: {} at {:.1} Hz", src.name(), 1.0 / timeline.period());
-    // Vblanks contados desde el último frame enviado.
-    let mut since_post = u32::MAX;
+    // Instante enganchado del último frame enviado.
+    let mut last_post: Option<f64> = None;
     // Esperas que volvieron al instante o fallaron seguidas (una fuente que no bloquea).
     let mut bad = 0u32;
     // Cuándo cayó el reloj al temporizador (reintenta la pantalla de vez en
@@ -662,7 +691,7 @@ fn clock_thread(s: Arc<ClockShared>, hwnd: SendHwnd) {
             parked = false;
             recheck = true;
             timeline.reset();
-            since_post = u32::MAX;
+            last_post = None;
             s.resumed.store(true, Ordering::Release);
         }
         let m = s.monitor.load(Ordering::Relaxed);
@@ -687,17 +716,14 @@ fn clock_thread(s: Arc<ClockShared>, hwnd: SendHwnd) {
         }
 
         let period = timeline.period();
-        // Con divisor n (frames ambientales), dormir n-1 periodos menos un
-        // margen y esperar solo el vblank que toca: despertar en cada
-        // refresco para descartar 5 de cada 6 costaba más CPU que los
-        // propios frames.
+        // Con divisor n (frames ambientales), dormir hasta poco antes del
+        // vblank que toca: despertar en cada refresco para descartar 5 de cada
+        // 6 costaba más CPU que los propios frames.
         let div = s.divisor.load(Ordering::Relaxed);
-        if div > 1 && since_post != u32::MAX && since_post + 1 < div {
-            let skip = (div - since_post - 1) as f64;
-            let nap = period * skip - 0.5 * period;
+        if let Some(nap) = ambient_nap_s(last_post, clock::mono(), period, div) {
             // Interrumpible: si la UI baja el divisor (empieza un movimiento),
             // el frame siguiente llega en el próximo vblank.
-            if nap > 0.001 && s.nap(div, std::time::Duration::from_secs_f64(nap)) {
+            if s.nap(div, std::time::Duration::from_secs_f64(nap)) {
                 continue;
             }
         }
@@ -732,12 +758,12 @@ fn clock_thread(s: Arc<ClockShared>, hwnd: SendHwnd) {
         }
         f64_store(&s.latest, t);
         f64_store(&s.period, timeline.period());
-        since_post = since_post.saturating_add(n);
-        if since_post < s.divisor.load(Ordering::Relaxed) {
+        let div = s.divisor.load(Ordering::Relaxed);
+        if !ambient_due(last_post, t, timeline.period(), div) {
             continue;
         }
         if !s.pending.swap(true, Ordering::AcqRel) {
-            since_post = 0;
+            last_post = Some(t);
             unsafe {
                 let _ = PostMessageW(hwnd.hwnd(), WM_APP_FRAME, WPARAM(0), LPARAM(0));
             }
@@ -888,6 +914,33 @@ mod tests {
         assert!(took < std::time::Duration::from_millis(300), "{took:?}");
         // Y sale en el próximo vblank, no en el que tocaba al ambiental.
         assert_eq!(clock.shared.divisor.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn high_refresh_ambient_divisors_do_not_stall_after_resync() {
+        // 4 fps en 144 Hz (div = 36) y 240 Hz (div = 60), y 8 fps en 240 Hz (div = 30):
+        // la siesta supera RESYNC_PERIODS (30), así que VsyncTimeline::lock devuelve n = 1,
+        // pero el frame igualmente cumple su divisor y no vuelve a dormirse.
+        for (hz, fps) in [(144.0, 4.0), (240.0, 4.0), (240.0, 8.0), (360.0, 8.0)] {
+            let period = 1.0 / hz;
+            let div = notchi_core::frametime::ambient_divisor(hz, fps);
+            let mut tl = VsyncTimeline::new(period);
+            let (t0, _) = tl.lock(10.0);
+            let last_post = Some(t0);
+            let nap = ambient_nap_s(last_post, t0, period, div).expect("debe dormir");
+            // Tras dormir y esperar el vblank que toca, lock resincroniza (n = 1)
+            // cuando div > 30, pero ambient_due confirma que ya toca publicar.
+            let next_vblank = t0 + div as f64 * period;
+            let (t1, _) = tl.lock(next_vblank);
+            assert!(
+                ambient_due(last_post, t1, tl.period(), div),
+                "{hz} Hz @ {fps} fps (div={div}, nap={nap:.4}s) no debe quedarse esperando"
+            );
+            // Un vblank antes todavía no toca, pero ya no vuelve a dormir.
+            let early = t0 + (div - 1) as f64 * period;
+            assert!(!ambient_due(last_post, early, period, div));
+            assert!(ambient_nap_s(last_post, early, period, div).is_none());
+        }
     }
 
     #[test]
