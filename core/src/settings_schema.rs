@@ -679,6 +679,10 @@ fn after_label(secs: u32) -> &'static str {
 }
 
 /// Un retardo en segundos: `"0.35 s"`.
+fn fps_label(n: u32) -> String {
+    crate::tf!("{n} fps", n)
+}
+
 fn seconds(ms: u32) -> String {
     let n = crate::i18n::decimal(ms as f64 / 1000.0, if ms.is_multiple_of(100) { 1 } else { 2 });
     crate::tf!("{n} s", n)
@@ -1991,6 +1995,16 @@ const ROWS: &[Entry] = &[
     piece!("set.closed.video", Text::new("With a video"), closed.while_video.piece, true).needs(watches_media, NO_MEDIA),
     piece_format!("set.closed.video.format", closed.while_video.piece).needs(watches_media, NO_MEDIA),
     slot!("set.closed.video.slot", while_video),
+    stepper!(
+        "set.closed.equalizer_fps",
+        ClosedNotch,
+        "Refresh rate",
+        closed.equalizer_fps,
+        (crate::equalizer::FPS_MIN as u32, crate::equalizer::FPS_MAX as u32, 2),
+        fps_label
+    )
+    .sub(Text::new("Higher values use more CPU while music is playing"))
+    .words(Text::new("equalizer fps smooth speed cpu")),
     // Lo cambia el botón de la página; aquí solo para "Todos los ajustes".
     switch!("set.lyrics_mode", Music, "Open in Lyrics mode", lyrics_mode).layer(Layer::AllSettings),
     // Pomodoro. El preajuste rellena todo; tocar cualquier valor lo deja en
@@ -2719,6 +2733,8 @@ static CLOSED_NOTCH: &[Block] = &[
     ),
     Block::Header(Text::new("Shape")),
     Block::Card(&["set.minimal", "set.lift"]),
+    Block::Header(Text::new("Equalizer")),
+    Block::Card(&["set.closed.equalizer_fps"]),
     Block::Header(Text::new("Mascot")),
     Block::Card(&["set.mascot", "set.mascot.after", "set.mascot.character"]),
     Block::Note(

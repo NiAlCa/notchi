@@ -216,7 +216,8 @@
       "piece": "video_thumb",
       "slot": "left"
     },
-    "formats": {}
+    "formats": {},
+    "equalizer_fps": 8
   },
   "time_format": "System",
   "date_format": "Full",

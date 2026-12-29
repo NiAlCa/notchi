@@ -1715,7 +1715,8 @@
   "43d620c9": {
     "en": "Equalizer",
     "files": [
-      "core/src/closed_layout.rs"
+      "core/src/closed_layout.rs",
+      "core/src/settings_schema.rs"
     ]
   },
   "446dd27d": {
@@ -4196,6 +4197,12 @@
       "core/src/settings_schema.rs"
     ]
   },
+  "99b908ae": {
+    "en": "{n} fps",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "99da61c1": {
     "en": "Click a day in the calendar to move it",
     "files": [
@@ -4222,6 +4229,12 @@
   },
   "9a4fd3ad": {
     "en": "Time format",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
+  "9a6f15c5": {
+    "en": "equalizer fps smooth speed cpu",
     "files": [
       "core/src/settings_schema.rs"
     ]
@@ -5145,6 +5158,12 @@
       "core/src/format_prefs.rs"
     ]
   },
+  "b932f790": {
+    "en": "Refresh rate",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "b947fe8c": {
     "en": "Folders",
     "files": [
@@ -6060,6 +6079,12 @@
   },
   "da3671e9": {
     "en": "Liquid · Edge rainbow",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
+  "da39a2e4": {
+    "en": "Higher values use more CPU while music is playing",
     "files": [
       "core/src/settings_schema.rs"
     ]

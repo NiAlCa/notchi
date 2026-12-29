@@ -1013,7 +1013,7 @@ pub fn draw_closed_slots(
             Shown::Equalizer(playing, now) => {
                 equalizer_bars(ui, Point::new(x + w / 2.0, cy), *playing, *now);
                 if *playing {
-                    ui.request_live();
+                    ui.request_live_fps(f64::from(s.closed.equalizer_fps));
                 }
             }
             Shown::Thumb(_) | Shown::SampleCover => {

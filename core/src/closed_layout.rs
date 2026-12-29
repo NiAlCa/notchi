@@ -313,6 +313,8 @@ pub struct ClosedSettings {
     pub while_video: Swap,
     /// Cómo se escribe cada pieza (v32).
     pub formats: Formats,
+    /// Frames por segundo del ecualizador en el notch cerrado (8..=30).
+    pub equalizer_fps: u8,
 }
 
 impl Default for ClosedSettings {
@@ -362,6 +364,7 @@ impl ClosedSettings {
                 none
             },
             formats: Formats::default(),
+            equalizer_fps: crate::equalizer::FPS_MIN,
         }
     }
 
@@ -374,6 +377,12 @@ impl ClosedSettings {
             return d;
         }
         let piece = |k: &str, d: Piece| v.get(k).and_then(Value::as_str).map_or(d, Piece::from_name);
+        let eq_fps = v
+            .get("equalizer_fps")
+            .and_then(Value::as_u64)
+            .map_or(d.equalizer_fps, |n| {
+                n.clamp(crate::equalizer::FPS_MIN as u64, crate::equalizer::FPS_MAX as u64) as u8
+            });
         ClosedSettings {
             left: piece("left", d.left),
             center: piece("center", d.center),
@@ -386,6 +395,7 @@ impl ClosedSettings {
             while_music: Swap::from_value(v.get("while_music"), d.while_music),
             while_video: Swap::from_value(v.get("while_video"), d.while_video),
             formats: Formats::from_value(v.get("formats")),
+            equalizer_fps: eq_fps,
         }
     }
 
@@ -829,6 +839,7 @@ mod tests {
             },
             while_video: Swap::default(),
             formats: Formats::default(),
+            equalizer_fps: 24,
         };
         assert_eq!(ClosedSettings::from_value(&serde_json::to_value(c).unwrap()), c);
     }

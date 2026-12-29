@@ -1611,6 +1611,10 @@ impl Settings {
         let there = |p: Piece| !matches!(p, Piece::Counter(id) if ids.iter().all(|c| c.id != id));
         self.closed = self.closed.only(there);
         self.closed.formats = self.closed.formats.only(there);
+        self.closed.equalizer_fps = self
+            .closed
+            .equalizer_fps
+            .clamp(crate::equalizer::FPS_MIN, crate::equalizer::FPS_MAX);
         self.todo.snooze_min = self.todo.snooze_min.clamp(1, 60);
         self.todo.lead_min = self.todo.lead_min.clamp(1, LEAD_MAX_MIN);
         self.mascot_after_s = *MASCOT_AFTER_OPTIONS
@@ -3095,10 +3099,11 @@ b	c"
         now["settings_version"] = 25.into();
         // Ni lo de la v27: la carátula de una canción (D461).
         assert_eq!(now["closed"].as_object_mut().unwrap().remove("cover"), Some(true.into()));
-        // Ni lo de la v33: cuánto se queda en pausa (D612).
+        // Ni lo de la v33: cuánto se queda en pausa (D612) y los fps del ecualizador.
         for (key, wait) in [("cover_pause", "10"), ("cover_pause_battery", "3")] {
             assert_eq!(now["closed"].as_object_mut().unwrap().remove(key), Some(wait.into()));
         }
+        assert_eq!(now["closed"].as_object_mut().unwrap().remove("equalizer_fps"), Some(8.into()));
         // Ni lo de la v28: ir a lo que suena (D526, D527).
         for key in ["song_opens_app", "song_opens_tab"] {
             assert_eq!(now.as_object_mut().unwrap().remove(key), Some(true.into()));
