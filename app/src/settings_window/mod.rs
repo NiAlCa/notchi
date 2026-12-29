@@ -1150,6 +1150,7 @@ impl SettingsWindow {
         }
         let mut out = None;
         let mut anim = false;
+        let mut preview = false;
         let mut again = false;
         if self.gfx.set_surface(pw, ph).is_ok() {
             let s = self.scale();
@@ -1327,6 +1328,7 @@ impl SettingsWindow {
                 again = again || clamped != before || ui.repaint_requested();
                 self.scroll = clamped;
                 anim = ui.anim_requested();
+                preview = ui.live_fps().is_some();
                 ui.unturn(turned);
                 self.request = self.ctl.request.take().or(self.request.take());
                 if let Some(act) = self.ctl.guide.take() {
@@ -1353,9 +1355,9 @@ impl SettingsWindow {
         if again {
             self.invalidate();
         }
-        if anim {
+        if anim || preview {
             unsafe {
-                SetTimer(self.hwnd, TIMER_ANIM, 16, None);
+                SetTimer(self.hwnd, TIMER_ANIM, if anim { 16 } else { 67 }, None);
             }
         }
         // El botón armado se desarma solo: un pintado más pasados 3 s.
@@ -3921,6 +3923,8 @@ mod tests {
                 &[
                     (Section::Display, ""),
                     (Section::Appearance, ""),
+                    (Section::Music, ""),
+                    all("visualizer."),
                     all("scale"),
                     all("skin."),
                     all("frost_glass."),

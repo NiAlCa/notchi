@@ -53,23 +53,64 @@ const RING_W: f32 = 2.5;
 const LOW_BATTERY: u8 = 20;
 
 /// Barras del ecualizador, su anchura, su hueco y su altura máxima (dp).
-const EQ_BARS: usize = 5;
-const EQ_BAR_W: f32 = 2.2;
-const EQ_GAP: f32 = 2.0;
-const EQ_H: f32 = 14.0;
+#[derive(Clone, Copy, Debug)]
+pub struct Bars {
+    playing: bool,
+    time: f64,
+    color: Color,
+    end: Option<Color>,
+    peak: Option<f32>,
+    fps: f64,
+}
 
-/// El ecualizador centrado en `c`: cinco barras blancas que bailan mientras
-/// suena música y descansan bajas en pausa. Quien lo pinta en el notch pide
-/// frames ambientales mientras suena (a `equalizer::FPS`, ~8 fps, con el
-/// notch cerrado); la vista previa de Configuración, no.
-pub fn equalizer_bars(ui: &mut Ui, c: Point, playing: bool, now: f64) {
-    let heights = equalizer::heights(now, playing, EQ_BARS);
-    let total_w = EQ_BARS as f32 * EQ_BAR_W + (EQ_BARS - 1) as f32 * EQ_GAP;
-    let x0 = c.x - total_w / 2.0;
-    for (i, h) in heights.iter().enumerate() {
-        let bar_h = (EQ_H * h).max(EQ_BAR_W);
-        let x = x0 + i as f32 * (EQ_BAR_W + EQ_GAP);
-        ui.c.fill_rrect(Rect::new(x, c.y - bar_h / 2.0, EQ_BAR_W, bar_h), EQ_BAR_W / 2.0, Color::white(0.95));
+impl Bars {
+    pub fn sample(s: &Settings, accent: Option<Color>, time: f64) -> Self {
+        let mut bars = Self::preview(s, accent, time);
+        if s.visualizer.artwork {
+            bars.color = Color::hex(0x5ED6A0);
+            bars.end = s.visualizer.gradient.then_some(Color::hex(0xA78BFA));
+        }
+        bars
+    }
+
+    pub fn bar_color(s: &Settings, accent: Option<Color>) -> Color {
+        let v = &s.visualizer;
+        if v.color == notchi_core::skin::WINDOWS {
+            accent
+        } else {
+            notchi_core::skin::parse(&v.color).map(Color::hex)
+        }
+        .unwrap_or(Color::white(0.95))
+    }
+
+    pub fn preview(s: &Settings, accent: Option<Color>, time: f64) -> Self {
+        Self {
+            playing: true,
+            time,
+            color: Self::bar_color(s, accent),
+            end: None,
+            peak: None,
+            fps: equalizer::FPS,
+        }
+    }
+}
+
+pub fn equalizer_bars(ui: &mut Ui, c: Point, width: f32, s: &Settings, bars: Bars) {
+    let v = &s.visualizer;
+    let (n, bw, gap) = v.layout(width);
+    let total = bw * n as f32 + gap * (n - 1) as f32;
+    for i in 0..n {
+        let h = (v.height * v.level(bars.time, bars.playing, i, n, bars.peak)).max(bw);
+        let x = c.x - total / 2. + i as f32 * (bw + gap);
+        let rect = if v.style == 3 {
+            Rect::new(x, c.y + (v.height / 2. - h) * 0.75 - bw / 2., bw, bw)
+        } else {
+            Rect::new(x, c.y - h / 2., bw, h)
+        };
+        let color = bars
+            .end
+            .map_or(bars.color, |end| Color::lerp(bars.color, end, i as f32 / (n - 1) as f32));
+        ui.c.fill_rrect(rect, bw / 2., color);
     }
 }
 
@@ -513,7 +554,7 @@ pub enum Shown<'a> {
     /// Un anillo: lo lleno (0–1), su color y el icono de dentro.
     Ring(f32, Color, Option<Icon>),
     /// El ecualizador, bailando o en reposo, y la hora de sus barras.
-    Equalizer(bool, f64),
+    Equalizer(Bars),
     /// La miniatura del vídeo o la carátula de la canción; sin ella todavía,
     /// su hueco.
     Thumb(Option<&'a crate::gfx::Image>),
@@ -656,7 +697,19 @@ fn shown_now(p: Piece, st: &AppState) -> Option<Shown<'_>> {
             let (icon, ring) = power_marks(&st.power)?;
             Some(told(cf::battery(f, st.power.percent?, ""), icon, ring))
         }
-        Piece::Equalizer => media.map(|m| Shown::Equalizer(m.is_playing(), st.now)),
+        Piece::Equalizer => media.map(|m| {
+            let mut bars = Bars::preview(s, st.eq_accent, st.now);
+            bars.playing = m.is_playing();
+            bars.peak = st.eq_peak;
+            bars.fps = s.visualizer.rate(st.on_battery());
+            if s.visualizer.artwork {
+                bars.color = m.art_color.unwrap_or(bars.color);
+                if s.visualizer.gradient {
+                    bars.end = m.art.as_ref().zip(m.art_color).map(|(art, base)| art.gradient_end(base));
+                }
+            }
+            Shown::Equalizer(bars)
+        }),
         Piece::VideoThumb | Piece::Cover => media
             .filter(|m| m.has_cover() && m.is_video() == (p == Piece::VideoThumb))
             .map(|m| Shown::Thumb(m.art.as_ref())),
@@ -710,7 +763,7 @@ pub fn sample_shown(p: Piece, s: &Settings, local: &LocalDateTime) -> Option<Sho
     match p {
         Piece::Nothing => None,
         Piece::Time | Piece::TimeSeconds | Piece::Date | Piece::DateTime => clock_text(p, s, local),
-        Piece::Equalizer => Some(Shown::Equalizer(true, 0.4)),
+        Piece::Equalizer => Some(Shown::Equalizer(Bars::sample(s, None, 0.4))),
         Piece::VideoThumb => Some(Shown::Thumb(None)),
         Piece::Cover => Some(Shown::SampleCover),
         Piece::Resource(k) => {
@@ -856,6 +909,16 @@ pub fn closed_needs(
 
 #[inline(never)] // D178
 fn slot_need(ui: &mut Ui, p: Piece, what: &Option<Shown>, s: &Settings) -> Need {
+    if p == Piece::Equalizer {
+        let mut need = cl::need(p, what.is_some(), 0.);
+        let v = &s.visualizer;
+        let w = (v.bars * v.thickness + (v.bars - 1.) * v.gap).clamp(19., 42.);
+        need.reserve += w - need.w;
+        need.w = w;
+        need.least = w;
+        need.most = w;
+        return need;
+    }
     let text_w = match what {
         Some(Shown::Text(t)) => ui.c.measure(t, &closed_style(), 10_000.0).0,
         Some(Shown::Figure(c, form)) => c.room(&c.forms[*form], &mut |t| ui.c.measure(t, &closed_style(), 10_000.0).0),
@@ -1010,10 +1073,10 @@ pub fn draw_closed_slots(
                 let st = closed_style().user_if(said.0.own && *form == 0);
                 draw_led(ui, &leads, 0.0, text, &st, Rect::new(x, body.y, *w, body.h), i);
             }
-            Shown::Equalizer(playing, now) => {
-                equalizer_bars(ui, Point::new(x + w / 2.0, cy), *playing, *now);
-                if *playing {
-                    ui.request_live();
+            Shown::Equalizer(bars) => {
+                equalizer_bars(ui, Point::new(x + w / 2.0, cy), *w, s, *bars);
+                if bars.playing {
+                    ui.request_live_fps(bars.fps);
                 }
             }
             Shown::Thumb(_) | Shown::SampleCover => {

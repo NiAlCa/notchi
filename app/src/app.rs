@@ -3623,8 +3623,20 @@ impl App {
         let settling = glass_was_due && !self.n.glass_due;
         let moving = motion || renderer_changed || handing_over || settling;
         // Ambiental: la barra de progreso abierta a ~30 fps, el ecualizador
-        // cerrado a ~8 fps (D39).
+        // cerrado según la alimentación y las preferencias.
         let hz = self.n.clock.nominal_hz();
+        if self.st.settings.visualizer.reactive
+            && !self.locked
+            && !self.n.hidden()
+            && self.n.view.closed_seen.contains(&closed_layout::Piece::Equalizer)
+            && self.st.media.as_ref().is_some_and(|m| m.is_playing())
+            && self.st.now >= self.st.eq_next
+        {
+            // Never poll at the compositor rate during unrelated animations.
+            let rate = self.st.settings.visualizer.rate(self.st.on_battery()).min(30.);
+            self.st.eq_next = self.st.now + 0.85 / rate;
+            self.st.eq_peak = self.services.as_ref().and_then(|s| s.output_peak());
+        }
         let ambient_fps = live_fps.unwrap_or_else(|| ambient_fps(self.n.expanded, self.st.mascot.is_some(), hz));
         self.n.clock.set_divisor(if moving { 1 } else { ambient_divisor(hz, ambient_fps) });
         if self.n.last_motion {
@@ -4235,12 +4247,15 @@ impl App {
     /// si la skin lo usa y lo último de Rusty Files. Sin hilo ni vigilante. No
     /// toca los ajustes: al dejar de seguir vuelve todo lo del usuario.
     fn repaint_look(&mut self) {
-        let accent = if self.st.settings.skin.uses_windows() && !self.simulate {
+        let accent = if (self.st.settings.skin.uses_windows() || self.st.settings.visualizer.color == notchi_core::skin::WINDOWS)
+            && !self.simulate
+        {
             crate::addon::windows_accent()
         } else {
             None
         };
         // La ventana abierta pinta la muestra y el aviso de contraste con él.
+        self.st.eq_accent = accent.map(Color::hex);
         if accent != self.windows_accent {
             self.windows_accent = accent;
             if let Some(w) = self.settings_win.as_mut() {
@@ -5635,7 +5650,7 @@ impl App {
 /// Geometría de cada modo (sección 5.5 del diseño).
 /// "Efectos de animación" de Windows (`SPI_GETCLIENTAREAANIMATION`); si no
 /// se puede leer, encendidos.
-fn windows_animations() -> bool {
+pub(crate) fn windows_animations() -> bool {
     let mut on = BOOL(1);
     let read = unsafe {
         SystemParametersInfoW(
@@ -7866,7 +7881,7 @@ mod tests {
 
     #[test]
     fn the_mascot_blinks_at_thirty_fps() {
-        // Un parpadeo de 150 ms a 8 fps (el ritmo del ecualizador) no se ve;
+        // Un parpadeo de 150 ms a 8 fps no se ve;
         // a 30 son 4-5 frames, y por software cuesta la mitad que a 60 (O47).
         assert_eq!(ambient_fps(false, true, 60.0), MASCOT_FPS);
         assert_eq!(ambient_fps(false, true, 144.0), MASCOT_FPS);

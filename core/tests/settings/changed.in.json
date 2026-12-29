@@ -33,6 +33,20 @@
     "sip2_ml": 500, "sip3_ml": 750, "days": 62, "text": "Bebe agua"
   },
   "lyrics_mode": true,
+  "visualizer": {
+    "style": 2,
+    "bars": 7.0,
+    "thickness": 2.0,
+    "gap": 1.0,
+    "height": 16.0,
+    "speed": 1.2,
+    "fps": 60,
+    "battery_fps": 30,
+    "artwork": true,
+    "gradient": true,
+    "color": "#123456",
+    "reactive": true
+  },
   "scroll_titles": true,
   "song_opens_app": false,
   "song_opens_tab": false,

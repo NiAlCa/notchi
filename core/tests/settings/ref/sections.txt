@@ -93,7 +93,7 @@ pages
 music
   title: "Music & video" group: "Pages"
   visible: true
-  reset: ["lyrics_online", "scroll_titles", "song_opens_app", "song_opens_tab", "players", "pages.music", "shown_as.song_line", "shown_as.video_line", "shown_as.song_time", "shown_as.skip", "shown_as.page_volume"]
+  reset: ["lyrics_online", "visualizer.style", "visualizer.reactive", "visualizer.artwork", "visualizer.gradient", "visualizer.color", "visualizer.fps", "visualizer.battery_fps", "visualizer.speed", "visualizer.bars", "visualizer.thickness", "visualizer.gap", "visualizer.height", "scroll_titles", "song_opens_app", "song_opens_tab", "players", "pages.music", "shown_as.song_line", "shown_as.video_line", "shown_as.song_time", "shown_as.skip", "shown_as.page_volume"]
   card ["set.music.page"]
   card ["set.link.cover", "set.link.video_thumb"]
   card ["set.music.scroll"]
@@ -101,6 +101,11 @@ music
   header "What it shows"
   card ["set.as.song_line", "set.as.video_line", "set.as.song_time", "set.as.skip", "set.as.page_volume"]
   card ["set.lyrics"]
+  header "Equalizer"
+  special EqualizerPreview []
+  card ["set.eq.style", "set.eq.reactive", "set.eq.artwork", "set.eq.gradient", "set.eq.color"]
+  card ["set.eq.bars", "set.eq.thickness", "set.eq.gap", "set.eq.height"]
+  card ["set.eq.speed", "set.eq.fps", "set.eq.battery_fps"]
   header "Players"
   special PlayerList ["set.music.players"]
   note "Automatic: if several play, you see the one that looks like music, with title, artist and length. If more than one does, it stays with the same one unless Windows moves to another." when None

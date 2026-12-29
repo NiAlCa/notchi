@@ -962,6 +962,8 @@ pub struct Settings {
     /// Un título de canción que no cabe se desplaza una vez (v22, D248).
     #[serde(deserialize_with = "or_bool::<_, false>")]
     pub scroll_titles: bool,
+    #[serde(default, deserialize_with = "lenient")]
+    pub visualizer: crate::equalizer::Visualizer,
     /// Pulsar lo que suena trae delante la ventana de su app (v28, D526).
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub song_opens_app: bool,
@@ -1144,6 +1146,7 @@ impl Settings {
             water: WaterSettings::default(),
             lyrics_mode: false,
             scroll_titles: false,
+            visualizer: Default::default(),
             song_opens_app: true,
             song_opens_tab: true,
             players: Vec::new(),
@@ -1251,7 +1254,7 @@ impl ServiceNeeds {
 pub fn needs(s: &Settings) -> ServiceNeeds {
     ServiceNeeds {
         media: s.pages.music || s.closed.watches_media() || s.actions.watches_media() || s.alerts.song,
-        audio: s.huds.volume || s.pages.music || s.actions.uses_volume(),
+        audio: s.visualizer.reactive || s.huds.volume || s.pages.music || s.actions.uses_volume(),
         lyrics: s.pages.music && s.lyrics_online,
         bluetooth: s.notices.headphones || s.devices.enabled,
         network: s.notices.network,
@@ -1507,6 +1510,7 @@ impl Settings {
     /// Acota lo que esté fuera de rango y fija la versión del esquema
     /// (spec de ajustes, 5.4; D103).
     pub fn sanitized(mut self) -> Self {
+        self.visualizer.sanitize();
         // Hasta la v3 el cristal sacaba el notch de las capturas por su
         // cuenta; desde la v4 lo decide el interruptor (D118).
         if self.settings_version < 4 && self.style.is_glass() {
@@ -3093,6 +3097,11 @@ b	c"
             (&25.into(), &SETTINGS_VERSION.into())
         );
         now["settings_version"] = 25.into();
+        let visualizer = now.as_object_mut().unwrap().remove("visualizer").unwrap();
+        assert_eq!(
+            serde_json::from_value::<crate::equalizer::Visualizer>(visualizer).unwrap(),
+            Default::default()
+        );
         // Ni lo de la v27: la carátula de una canción (D461).
         assert_eq!(now["closed"].as_object_mut().unwrap().remove("cover"), Some(true.into()));
         // Ni lo de la v33: cuánto se queda en pausa (D612).
