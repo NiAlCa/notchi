@@ -62,6 +62,15 @@ pub(super) fn draw(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings, 
             crate::pages::resources::preview(ui, card, s, env.live.resources_gone);
         }
         Special::AllSettings => super::all_settings::draw(ui, ctl, p, s, env),
+        Special::EqualizerPreview => {
+            let c = p.free_card(ui, ctl, PREVIEW_H).center();
+            ui.c.fill_rrect(Rect::new(c.x - 48., c.y - 15., 96., 30.), 15., Color::hex(0));
+            if c.y >= 0. && c.y < ctl.view_h() && !s.reduce_motion.calm(crate::app::windows_animations()) {
+                ui.request_live_fps(notchi_core::equalizer::FPS);
+            }
+            let bars = activities::Bars::sample(s, env.windows_accent.map(Color::hex), ui.now);
+            activities::equalizer_bars(ui, c, 42., s, bars);
+        }
         Special::ClosedPreview => closed_preview(ui, ctl, p, s),
         Special::CoverChoice => cover_choice(ui, ctl, p, s),
         Special::MySkins => my_skins(ui, ctl, p, s, env),
@@ -198,8 +207,29 @@ pub(super) fn color_field(ui: &mut Ui, ctl: &mut Ctl, line: &mut Line, hex: Widg
     ui.c.stroke_rrect(sw.inset(0.5, 0.5), 4.5, line.c.border, 1.0);
 }
 
+#[cfg(test)]
+#[test]
+fn equalizer_swatch_tracks_fallback_even_with_artwork() {
+    let env = Env {
+        displays: &[],
+        devices: &[],
+        skins: &[],
+        windows_accent: Some(0x123456),
+        live: &Default::default(),
+    };
+    let mut s = Settings::default();
+    s.visualizer.artwork = true;
+    for (choice, rgb) in [("", 0xFFFFFF), ("#FF7A59", 0xFF7A59), ("#5ED6A0", 0x5ED6A0), ("windows", 0x123456)] {
+        s.visualizer.color = choice.into();
+        assert_eq!(swatch_color("set.eq.color", &s, &env), Color::hex(rgb));
+    }
+}
+
 /// El color que pinta una fila de color con la skin de ahora (sin alfa).
 pub(super) fn swatch_color(id: &str, s: &Settings, env: &Env) -> Color {
+    if id == "set.eq.color" {
+        return activities::Bars::bar_color(s, env.windows_accent.map(Color::hex)).with_alpha(1.0);
+    }
     let p = s.skin.params(s.style, env.windows_accent);
     let c = match id {
         "set.skin.ground" => p.look.ground,

@@ -62,6 +62,7 @@ pub struct ImageData {
     pub width: u32,
     pub height: u32,
     pub pixels: Vec<u8>,
+    secondary: std::sync::OnceLock<Color>,
 }
 
 impl std::fmt::Debug for ImageData {
@@ -78,10 +79,58 @@ impl ImageData {
     pub fn new(width: u32, height: u32, pixels: Vec<u8>) -> Image {
         debug_assert_eq!(pixels.len(), (width * height * 4) as usize);
         Arc::new(ImageData {
+            secondary: Default::default(),
             id: NEXT_IMAGE_ID.fetch_add(1, Ordering::Relaxed),
             width,
             height,
             pixels,
+        })
+    }
+
+    /// Sample at most 512 pixels once per cover. Prefer a recurring contrasting
+    /// colour over isolated pixels from text or compression noise.
+    pub fn gradient_end(&self, base: Color) -> Color {
+        *self.secondary.get_or_init(|| {
+            let mut bins = [(0u32, 0f32, 0f32, 0f32); 64];
+            let step = (self.pixels.len() / 4).div_ceil(512).max(1);
+            for p in self.pixels.chunks_exact(4).step_by(step) {
+                if p[3] < 128 {
+                    continue;
+                }
+                let channel = |i: usize| (p[i] as f32 / p[3] as f32).min(1.);
+                let (r, g, b) = (channel(2), channel(1), channel(0));
+                let key = |v: f32| (v * 3.99) as usize;
+                let bin = &mut bins[key(r) * 16 + key(g) * 4 + key(b)];
+                bin.0 += 1;
+                bin.1 += r;
+                bin.2 += g;
+                bin.3 += b;
+            }
+            let mut best = 0.02;
+            let mut end = Color::lerp(
+                base,
+                if base.luminance() < 0.6 {
+                    Color::white(1.)
+                } else {
+                    Color::black(1.)
+                },
+                0.42,
+            );
+            for (count, r, g, b) in bins {
+                if count == 0 {
+                    continue;
+                }
+                let n = count as f32;
+                let c = Color::rgba(r / n, g / n, b / n, 1.).for_island_accent();
+                let distance = (c.r - base.r).powi(2) + (c.g - base.g).powi(2) + (c.b - base.b).powi(2);
+                let chroma = c.r.max(c.g).max(c.b) - c.r.min(c.g).min(c.b);
+                let score = distance * (0.15 + chroma) * n.sqrt();
+                if distance > 0.04 && score > best {
+                    best = score;
+                    end = c;
+                }
+            }
+            end
         })
     }
 
@@ -122,6 +171,18 @@ impl ImageData {
             _ => Color::hex(0x0A84FF),
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn artwork_gradient_uses_two_colors_and_handles_flat_covers() {
+    let art = ImageData::new(3, 1, vec![0, 255, 0, 255, 255, 0, 0, 255, 0, 0, 0, 0]);
+    let base = art.accent_color();
+    let end = art.gradient_end(base);
+    assert!(base.g > 0.9 && end.b > 0.9 && end.g < 0.4);
+    assert_eq!(art.gradient_end(base), end);
+    let mono = ImageData::new(1, 1, vec![50, 50, 50, 255]);
+    assert_ne!(mono.gradient_end(mono.accent_color()), mono.accent_color());
 }
 
 // ---------------------------------------------------------------- text

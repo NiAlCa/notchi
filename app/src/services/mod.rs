@@ -234,6 +234,10 @@ impl Services {
         self.lyrics.as_ref().is_some_and(|l| l.request(session))
     }
 
+    pub fn output_peak(&self) -> Option<f32> {
+        self.audio.as_ref()?.sample()
+    }
+
     /// Poner el volumen maestro (0..=1).
     pub fn set_volume(&self, level: f32) {
         if let Some(a) = &self.audio {

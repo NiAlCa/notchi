@@ -626,6 +626,7 @@ pub enum Special {
     AllSettings,
     /// La vista previa del notch cerrado, con sus ranuras (D175).
     ClosedPreview,
+    EqualizerPreview,
     /// La carátula o lo que tapa, dibujadas para elegir (la bienvenida, D461).
     CoverChoice,
     /// Mis skins: guardar la de ahora, la lista con Duplicar, Exportar y
@@ -1905,6 +1906,52 @@ const ROWS: &[Entry] = &[
     switch!("set.lyrics", Music, "Lyrics", lyrics_online)
         .sub(Text::new("Synced lyrics on the Music page"))
         .words(Text::new("LRCLIB karaoke internet")),
+    choice!(
+        "set.eq.style",
+        Music,
+        "Bar style",
+        visualizer.style,
+        [0, 1, 2, 3],
+        [crate::t!("Classic"), crate::t!("Wave"), crate::t!("Mirrored"), crate::t!("Dots")]
+    ),
+    switch!("set.eq.reactive", Music, "React to output volume", visualizer.reactive)
+        .sub(Text::new("Uses the current audio level from all apps")),
+    switch!("set.eq.artwork", Music, "Match album artwork", visualizer.artwork),
+    switch!("set.eq.gradient", Music, "Artwork gradient", visualizer.gradient)
+        .needs(|s| s.visualizer.artwork, Text::new("Turn on Match album artwork")),
+    row!(
+        "set.eq.color",
+        Music,
+        "Bar color",
+        visualizer.color,
+        Control::Color {
+            accent: true,
+            field: |s| &mut s.visualizer.color
+        }
+    )
+    .sub(Text::new("Also used when artwork is missing")),
+    choice!(
+        "set.eq.fps",
+        Music,
+        "Frame rate on AC",
+        visualizer.fps,
+        [15, 30, 60],
+        ["15", "30", "60"]
+    ),
+    choice!(
+        "set.eq.battery_fps",
+        Music,
+        "Frame rate on battery",
+        visualizer.battery_fps,
+        [15, 30, 60],
+        ["15", "30", "60"]
+    ),
+    percent_slider!("set.eq.speed", Music, "Animation speed", visualizer.speed, (0.5, 2.0, 0.1)),
+    slider!("set.eq.bars", Music, "Number of bars", visualizer.bars, (3., 12., 1.)).sub_with(|s| format!("{}", s.visualizer.bars)),
+    slider!("set.eq.thickness", Music, "Bar thickness", visualizer.thickness, (1., 4., 0.2))
+        .sub_with(|s| format!("{}", s.visualizer.thickness)),
+    slider!("set.eq.gap", Music, "Spacing", visualizer.gap, (0.5, 3., 0.25)).sub_with(|s| format!("{}", s.visualizer.gap)),
+    slider!("set.eq.height", Music, "Bar height", visualizer.height, (6., 18., 1.)).sub_with(|s| format!("{}", s.visualizer.height)),
     switch!("set.music.scroll", Music, "Scroll long titles", scroll_titles)
         .sub(Text::new("Once, when the song changes or the notch opens"))
         .words(Text::new("song artist marquee text move")),
@@ -2818,6 +2865,11 @@ static MUSIC: &[Block] = &[
         "set.as.page_volume",
     ]),
     Block::Card(&["set.lyrics"]),
+    Block::Header(Text::new("Equalizer")),
+    Block::Special(Special::EqualizerPreview, &[]),
+    Block::Card(&["set.eq.style","set.eq.reactive","set.eq.artwork","set.eq.gradient","set.eq.color"]),
+    Block::Card(&["set.eq.bars","set.eq.thickness","set.eq.gap","set.eq.height"]),
+    Block::Card(&["set.eq.speed","set.eq.fps","set.eq.battery_fps"]),
     Block::Header(Text::new("Players")),
     Block::Special(Special::PlayerList, &["set.music.players"]),
     Block::Note(
@@ -3385,6 +3437,7 @@ mod tests {
                 "set.dev.alert",
                 "set.dev.bar",
                 "set.dev.threshold",
+                "set.eq.gradient",
                 "set.fmt.date",
                 "set.fmt.month",
                 "set.fmt.order",
@@ -3436,6 +3489,10 @@ mod tests {
         let why = |id: &str, s: &Settings| entry(id).unwrap().needs.unwrap().why.text(s);
         let on = |id: &str, s: &Settings| entry(id).unwrap().enabled(s);
         let mut s = Settings::default();
+        assert!(!on("set.eq.gradient", &s));
+        assert!(!why("set.eq.gradient", &s).is_empty());
+        s.visualizer.artwork = true;
+        assert!(on("set.eq.gradient", &s));
         s.mascot = true;
         assert!(on("set.mascot.after", &s));
         // Sus tiempos, como las demás duraciones: con el formato elegido.

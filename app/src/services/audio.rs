@@ -17,9 +17,15 @@
 use crate::events::{AppEvent, EventSink};
 use crate::sys::{lock, take_text, ComInit, Worker};
 use notchi_core::volume_ask::VolumeAsk;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
+use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
+
+// Positive peak values never use the sign bit. Keep at most one request in flight.
+const PENDING: u32 = 1 << 31;
+const UNAVAILABLE: u32 = f32::INFINITY.to_bits();
 use windows::core::{implement, Result, PCWSTR};
 use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl};
 use windows::Win32::Media::Audio::{
@@ -33,12 +39,23 @@ use windows::Win32::UI::Shell::PropertiesSystem::PROPERTYKEY;
 const STOP_TIMEOUT: Duration = Duration::from_millis(800);
 
 /// Vigilante del volumen maestro. Al soltarlo se desregistra todo.
-pub struct AudioService(Worker<Msg>);
+pub struct AudioService(Worker<Msg>, Arc<AtomicU32>);
 
 impl AudioService {
     pub fn start(sink: EventSink) -> Result<Self> {
-        let run = |client_tx, rx| worker(sink, rx, client_tx);
-        Worker::start("notchi-audio", "audio", Msg::Shutdown, STOP_TIMEOUT, run).map(Self)
+        let peak = Arc::new(AtomicU32::new(UNAVAILABLE));
+        let out = peak.clone();
+        let run = move |client_tx, rx| worker(sink, rx, client_tx, out);
+        Worker::start("notchi-audio", "audio", Msg::Shutdown, STOP_TIMEOUT, run).map(|w| Self(w, peak))
+    }
+
+    pub fn sample(&self) -> Option<f32> {
+        let old = self.1.fetch_or(PENDING, Ordering::Relaxed);
+        if old & PENDING == 0 {
+            self.0.send(Msg::Peak);
+        }
+        let v = f32::from_bits(old & !PENDING);
+        v.is_finite().then_some(v)
     }
 
     /// Pone el volumen maestro (0..=1); nunca bloquea.
@@ -55,6 +72,7 @@ impl AudioService {
 enum Msg {
     /// El dispositivo de salida por defecto (rol consola o multimedia) cambió.
     DefaultChanged,
+    Peak,
     /// Poner el volumen maestro a este nivel (0..=1).
     Set(f32),
     /// Silenciar (true) o quitar el silencio.
@@ -68,6 +86,7 @@ struct Batch {
     ask: VolumeAsk,
     device_changed: bool,
     shutdown: bool,
+    peak: bool,
 }
 
 impl Batch {
@@ -85,6 +104,7 @@ impl Batch {
             Msg::Set(level) => self.ask.set(level),
             Msg::Mute(muted) => self.ask.mute(muted),
             Msg::DefaultChanged => self.device_changed = true,
+            Msg::Peak => self.peak = true,
             Msg::Shutdown => self.shutdown = true,
         }
     }
@@ -223,6 +243,8 @@ impl IMMNotificationClient_Impl for DeviceClient_Impl {
 /// registrado) exactamente lo que dura este enlace.
 struct Binding {
     id: String,
+    device: IMMDevice,
+    meter: std::cell::OnceCell<Option<IAudioMeterInformation>>,
     volume: IAudioEndpointVolume,
     callback: IAudioEndpointVolumeCallback,
 }
@@ -252,7 +274,7 @@ impl Binding {
     }
 }
 
-fn worker(sink: EventSink, rx: Receiver<Msg>, client_tx: Sender<Msg>) {
+fn worker(sink: EventSink, rx: Receiver<Msg>, client_tx: Sender<Msg>, peak: Arc<AtomicU32>) {
     // Declarado primero para que se suelte el último, tras todo objeto COM.
     let com = ComInit::mta();
     if com.0.is_err() {
@@ -298,6 +320,7 @@ fn worker(sink: EventSink, rx: Receiver<Msg>, client_tx: Sender<Msg>) {
             let before = gate.generation();
             binding = rebind(&enumerator, &gate, binding);
             if gate.generation() != before {
+                peak.store(UNAVAILABLE, Ordering::Relaxed);
                 // Lo pedido era para el dispositivo de antes: en el nuevo
                 // podría sonar mucho más fuerte.
                 continue;
@@ -305,6 +328,14 @@ fn worker(sink: EventSink, rx: Receiver<Msg>, client_tx: Sender<Msg>) {
         }
         if let Some(b) = &binding {
             b.apply(batch.ask);
+        }
+        if batch.peak {
+            // Both COM interfaces stay on the audio worker and expire on rebind.
+            let level = binding.as_ref().and_then(|b| {
+                let meter = b.meter.get_or_init(|| unsafe { b.device.Activate(CLSCTX_ALL, None).ok() });
+                unsafe { meter.as_ref()?.GetPeakValue().ok() }
+            });
+            peak.store(level.map_or(UNAVAILABLE, f32::to_bits), Ordering::Relaxed);
         }
     }
 
@@ -372,7 +403,13 @@ fn bind(device: &IMMDevice, id: String, gate: &Arc<Gate>, generation: u32) -> Re
     }
     .into();
     unsafe { volume.RegisterControlChangeNotify(&callback)? };
-    Ok(Binding { id, volume, callback })
+    Ok(Binding {
+        id,
+        volume,
+        callback,
+        device: device.clone(),
+        meter: Default::default(),
+    })
 }
 
 /// El id del dispositivo ("" si no se puede leer).

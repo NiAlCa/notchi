@@ -371,6 +371,9 @@ pub struct AppState {
     pub calm: bool,
     /// Segundos monotónicos del frame actual.
     pub now: f64,
+    pub eq_peak: Option<f32>,
+    pub eq_next: f64,
+    pub eq_accent: Option<Color>,
     /// Hora local del frame actual.
     pub local: LocalDateTime,
     /// Reloj de pared del frame actual (segundos Unix), el del Pomodoro.
@@ -472,6 +475,9 @@ impl AppState {
             closed_title: Default::default(),
             calm: false,
             now: 0.0,
+            eq_peak: None,
+            eq_next: 0.,
+            eq_accent: None,
             local: LocalDateTime::default(),
             wall: 0.0,
             pomodoro,

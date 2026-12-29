@@ -1508,6 +1508,122 @@ set.lyrics
   default: Bool(true) shown "On"
   set false: lyrics_online=false
   control: switch
+set.eq.style
+  keys: ["visualizer.style"]
+  section: music layer: Shown
+  title: "Bar style"
+  json visualizer.style=0
+  default: Index(0) shown "Classic"
+  set 0:
+  set 1: visualizer.style=1
+  set 2: visualizer.style=2
+  set 3: visualizer.style=3
+  control: choice ["Classic", "Wave", "Mirrored", "Dots"]
+set.eq.reactive
+  keys: ["visualizer.reactive"]
+  section: music layer: Shown
+  title: "React to output volume"
+  subtitle: "Uses the current audio level from all apps"
+  json visualizer.reactive=false
+  default: Bool(false) shown "Off"
+  set true: visualizer.reactive=true
+  control: switch
+set.eq.artwork
+  keys: ["visualizer.artwork"]
+  section: music layer: Shown
+  title: "Match album artwork"
+  json visualizer.artwork=false
+  default: Bool(false) shown "Off"
+  set true: visualizer.artwork=true
+  control: switch
+set.eq.gradient
+  keys: ["visualizer.gradient"]
+  section: music layer: Shown
+  title: "Artwork gradient"
+  needs: false why "Turn on Match album artwork"
+  json visualizer.gradient=false
+  default: Bool(false) shown "Off"
+  set true: visualizer.gradient=true
+  control: switch
+set.eq.color
+  keys: ["visualizer.color"]
+  section: music layer: Shown
+  title: "Bar color"
+  subtitle: "Also used when artwork is missing"
+  json visualizer.color=""
+  default: Text("") shown "As the style"
+  set #123456: visualizer.color="#123456"
+  control: color accent=true ["As the style", "Black", "Graphite", "Navy", "Plum", "Forest", "White", "Cream", "Coral", "Mint", "Sky", "Lavender", "Sun", "Pink", "Windows accent", "Custom"]
+set.eq.fps
+  keys: ["visualizer.fps"]
+  section: music layer: Shown
+  title: "Frame rate on AC"
+  json visualizer.fps=30
+  default: Index(1) shown "30"
+  set 0: visualizer.fps=15
+  set 1:
+  set 2: visualizer.fps=60
+  control: choice ["15", "30", "60"]
+set.eq.battery_fps
+  keys: ["visualizer.battery_fps"]
+  section: music layer: Shown
+  title: "Frame rate on battery"
+  json visualizer.battery_fps=15
+  default: Index(0) shown "15"
+  set 0:
+  set 1: visualizer.battery_fps=30
+  set 2: visualizer.battery_fps=60
+  control: choice ["15", "30", "60"]
+set.eq.speed
+  keys: ["visualizer.speed"]
+  section: music layer: Shown
+  title: "Animation speed"
+  subtitle: "100%"
+  json visualizer.speed=1.0
+  default: Float(1.0) shown "100%"
+  set 0.5: visualizer.speed=0.5
+  set 2: visualizer.speed=2.0
+  control: slider 0.5..2 step 0.1
+set.eq.bars
+  keys: ["visualizer.bars"]
+  section: music layer: Shown
+  title: "Number of bars"
+  subtitle: "5"
+  json visualizer.bars=5.0
+  default: Float(5.0) shown "5"
+  set 3: visualizer.bars=3.0
+  set 12: visualizer.bars=12.0
+  control: slider 3..12 step 1
+set.eq.thickness
+  keys: ["visualizer.thickness"]
+  section: music layer: Shown
+  title: "Bar thickness"
+  subtitle: "2.2"
+  json visualizer.thickness=2.200000047683716
+  default: Float(2.2) shown "2.2"
+  set 1: visualizer.thickness=1.0
+  set 4: visualizer.thickness=4.0
+  control: slider 1..4 step 0.2
+set.eq.gap
+  keys: ["visualizer.gap"]
+  section: music layer: Shown
+  title: "Spacing"
+  subtitle: "2"
+  json visualizer.gap=2.0
+  default: Float(2.0) shown "2"
+  set 0.5: visualizer.gap=0.5
+  set 3: visualizer.gap=3.0
+  control: slider 0.5..3 step 0.25
+set.eq.height
+  keys: ["visualizer.height"]
+  section: music layer: Shown
+  title: "Bar height"
+  subtitle: "14"
+  json visualizer.height=14.0
+  default: Float(14.0) shown "14"
+  set 6: visualizer.height=6.0
+  set 18: visualizer.height=18.0
+  control: slider 6..18 step 1
 set.music.scroll
   keys: ["scroll_titles"]
   section: music layer: Shown

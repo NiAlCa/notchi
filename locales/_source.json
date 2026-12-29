@@ -299,6 +299,12 @@
       "app/src/file_dialog.rs"
     ]
   },
+  "0b016256": {
+    "en": "React to output volume",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "0b441452": {
     "en": "Icon",
     "files": [
@@ -1043,6 +1049,12 @@
       "core/src/closed_layout.rs"
     ]
   },
+  "28e71179": {
+    "en": "Bar style",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "28f48b08": {
     "en": "Not imported: it's from a newer version of Notchi (file {file}, this one {this}).",
     "files": [
@@ -1351,6 +1363,12 @@
       "core/src/settings_schema.rs"
     ]
   },
+  "348e383e": {
+    "en": "Frame rate on battery",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "34dad1d2": {
     "ctx": "colour",
     "en": "Black",
@@ -1512,6 +1530,12 @@
     ],
     "one": "{n} hour before",
     "other": "{n} hours before"
+  },
+  "3a562022": {
+    "en": "Wave",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
   },
   "3a5c21b3": {
     "en": "Doesn't touch your tasks, water, Shelf or clipboard",
@@ -1715,7 +1739,8 @@
   "43d620c9": {
     "en": "Equalizer",
     "files": [
-      "core/src/closed_layout.rs"
+      "core/src/closed_layout.rs",
+      "core/src/settings_schema.rs"
     ]
   },
   "446dd27d": {
@@ -2060,6 +2085,12 @@
     "en": "Missing",
     "files": [
       "app/src/pages/shelf.rs"
+    ]
+  },
+  "50f8355b": {
+    "en": "Match album artwork",
+    "files": [
+      "core/src/settings_schema.rs"
     ]
   },
   "510a127a": {
@@ -2774,6 +2805,12 @@
       "core/src/welcome.rs"
     ]
   },
+  "6a310bc8": {
+    "en": "Spacing",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "6a373253": {
     "en": "Week",
     "files": [
@@ -2939,6 +2976,12 @@
     "en": "Not imported: the file is too big to be a Notchi skin.",
     "files": [
       "core/src/skin.rs"
+    ]
+  },
+  "6e19938c": {
+    "en": "Animation speed",
+    "files": [
+      "core/src/settings_schema.rs"
     ]
   },
   "6e1b6604": {
@@ -3601,6 +3644,12 @@
       "app/src/app.rs"
     ]
   },
+  "861ce2b3": {
+    "en": "Artwork gradient",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "868f7ec1": {
     "en": "Data folder",
     "files": [
@@ -3928,6 +3977,12 @@
       "core/src/rules.rs"
     ]
   },
+  "8f0a35e1": {
+    "en": "Also used when artwork is missing",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "8f2d9792": {
     "en": "Character",
     "files": [
@@ -3958,6 +4013,12 @@
       "app/src/settings_window/sections/special.rs"
     ]
   },
+  "909702e1": {
+    "en": "Mirrored",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "90db4967": {
     "en": "Open a page",
     "files": [
@@ -3972,6 +4033,12 @@
   },
   "92000854": {
     "en": "Only for the countdown: each phase of your list has its own",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
+  "920cc226": {
+    "en": "Bar thickness",
     "files": [
       "core/src/settings_schema.rs"
     ]
@@ -4143,7 +4210,8 @@
     "files": [
       "app/src/settings_window/sections/styles.rs",
       "core/src/pomodoro.rs",
-      "core/src/settings_edit.rs"
+      "core/src/settings_edit.rs",
+      "core/src/settings_schema.rs"
     ]
   },
   "9888d3c5": {
@@ -4572,6 +4640,12 @@
   },
   "a3bfc97a": {
     "en": "System",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
+  "a42d6cab": {
+    "en": "Number of bars",
     "files": [
       "core/src/settings_schema.rs"
     ]
@@ -5716,6 +5790,12 @@
       "core/src/settings_schema.rs"
     ]
   },
+  "cb782cc7": {
+    "en": "Bar height",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "cbc228e4": {
     "en": "Follow the main display",
     "files": [
@@ -6022,6 +6102,12 @@
       "core/src/settings_schema.rs"
     ]
   },
+  "d8ef2adc": {
+    "en": "Uses the current audio level from all apps",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "d8f5cdf0": {
     "en": "Change it in Settings",
     "files": [
@@ -6267,6 +6353,12 @@
     "en": "Hours",
     "files": [
       "app/src/pages/planner.rs"
+    ]
+  },
+  "e06c442d": {
+    "en": "Frame rate on AC",
+    "files": [
+      "core/src/settings_schema.rs"
     ]
   },
   "e0afd607": {
@@ -6982,6 +7074,12 @@
       "app/src/settings_window/sections/counters.rs"
     ]
   },
+  "f9b003cb": {
+    "en": "Turn on Match album artwork",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "f9c623dc": {
     "en": "Search settings",
     "files": [
@@ -7069,6 +7167,12 @@
     "en": "The song and the equalizer while something plays, and a notice for each song",
     "files": [
       "core/src/profiles.rs"
+    ]
+  },
+  "fbda26e7": {
+    "en": "Dots",
+    "files": [
+      "core/src/settings_schema.rs"
     ]
   },
   "fbe75df7": {
