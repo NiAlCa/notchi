@@ -14,7 +14,8 @@
 //! * `EVENT_OBJECT_DESTROY`..`HIDE` del hilo de cada ventana que cubre un
 //!   monitor con notch, solo mientras lo cubre.
 //!
-//! Nunca `EVENT_OBJECT_LOCATIONCHANGE` (O1): fuera de contexto, cada
+//! `EVENT_OBJECT_LOCATIONCHANGE` solo en el hilo de la ventana en primer plano.
+//! Nunca de forma global (O1): fuera de contexto, cada
 //! movimiento del ratón o del caret de la app en primer plano despertaba el
 //! hilo de UI (200-334 veces/s medidas) aunque el filtro lo descartara.
 //!
@@ -39,9 +40,10 @@ use windows::Win32::UI::Shell::{
     QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, IsIconic,
-    IsWindow, IsWindowVisible, IsZoomed, CHILDID_SELF, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, EVENT_SYSTEM_FOREGROUND, GWL_EXSTYLE,
-    GWL_STYLE, GW_HWNDNEXT, GW_HWNDPREV, OBJID_WINDOW, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_THICKFRAME,
+    FindWindowW, GetClientRect, GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetTopWindow, GetWindow, GetWindowLongW,
+    GetWindowRect, IsIconic, IsWindow, IsWindowVisible, IsZoomed, CHILDID_SELF, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
+    EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, GWL_EXSTYLE, GWL_STYLE, GW_HWNDNEXT, GW_HWNDPREV, OBJID_WINDOW, WS_CAPTION,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_THICKFRAME,
 };
 
 /// Desktop and shell surfaces that cover a whole monitor without being a
@@ -94,6 +96,7 @@ struct Watch {
     cover: RefCell<Cover>,
     /// Uno por hilo con una ventana que cubre una de ellas.
     thread_hooks: RefCell<Vec<ThreadHook>>,
+    resize_hook: RefCell<Option<ThreadHook>>,
     busy: Cell<bool>,
     dirty: Cell<bool>,
 }
@@ -104,6 +107,7 @@ impl Watch {
             sink,
             cover: RefCell::default(),
             thread_hooks: RefCell::default(),
+            resize_hook: RefCell::default(),
             busy: Cell::new(false),
             dirty: Cell::new(false),
         }
@@ -396,6 +400,13 @@ unsafe extern "system" fn on_win_event(
         return;
     }
     let Some(w) = current() else { return };
+    // An app can resize the same foreground window without a shell signal.
+    if event == EVENT_OBJECT_LOCATIONCHANGE {
+        if !hwnd.is_invalid() && hwnd == unsafe { GetForegroundWindow() } {
+            w.look();
+        }
+        return;
+    }
     // EVENT_OBJECT_DESTROY ..= EVENT_OBJECT_HIDE: only the kept window matters.
     if event != EVENT_SYSTEM_FOREGROUND && (hwnd.is_invalid() || !w.cover.borrow().kept(hwnd.0 as isize)) {
         return;
@@ -443,6 +454,7 @@ impl ThreadHook {
 /// plano y no llegue otro `EVENT_SYSTEM_FOREGROUND` (el notch se quedaría
 /// escondido).
 fn update_thread_hooks(w: &Watch) {
+    update_resize_hook(w);
     let mut want: Vec<(u32, u32)> = Vec::new();
     for d in w.cover.borrow().displays() {
         if let Some(t) = foreign_thread(d.by).filter(|t| !want.contains(t)) {
@@ -458,6 +470,23 @@ fn update_thread_hooks(w: &Watch) {
         }
     }
     w.thread_hooks.replace(hooks);
+}
+
+// Watch only the foreground UI thread, never desktop-wide location events.
+fn update_resize_hook(w: &Watch) {
+    let front = unsafe { GetForegroundWindow() };
+    let thread = foreign_thread(front.0 as isize);
+    if w.resize_hook.borrow().as_ref().map(|h| h.thread) == thread {
+        return;
+    }
+    drop(w.resize_hook.take());
+    if let Some(thread) = thread.filter(|_| !is_shell(front)) {
+        let events = (EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE);
+        let hook = sys::window_events(events, Some(on_win_event), thread, 0);
+        if !hook.is_invalid() {
+            w.resize_hook.replace(Some(ThreadHook { thread, hook }));
+        }
+    }
 }
 
 /// (thread id, process id) of a window owned by another process.
@@ -581,7 +610,8 @@ fn on_top(display: isize) -> HWND {
 
 /// `None`: Windows ya no conoce esa pantalla por su asa.
 fn look_at(hwnd: HWND, mon: HMONITOR) -> Option<Look> {
-    let rect = monitor_rect(mon)?;
+    let info = monitor_info(mon)?;
+    let rect = info.rcMonitor;
     let here = unsafe {
         let m = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
         m.is_invalid() || m == mon
@@ -589,7 +619,7 @@ fn look_at(hwnd: HWND, mon: HMONITOR) -> Option<Look> {
     let spans = spans(hwnd, &rect);
     Some(Look {
         spans,
-        covers: spans && !is_ordinary_window(hwnd),
+        covers: spans && fullscreen_surface(hwnd, &info),
         here,
     })
 }
@@ -619,15 +649,63 @@ fn is_shell(hwnd: HWND) -> bool {
     desktop || SHELL_CLASSES.contains(&class_name(hwnd).as_str())
 }
 
-/// Maximized or framed (caption / sizing border): an ordinary app window.
-/// On a monitor without a taskbar, or with an auto-hiding one, a maximized
-/// window spills over the whole monitor without being full screen; browsers,
-/// video players and borderless games drop their frame for full screen.
-fn is_ordinary_window(hwnd: HWND) -> bool {
-    unsafe {
-        let style = GetWindowLongW(hwnd, GWL_STYLE) as u32;
-        IsZoomed(hwnd).as_bool() || style & WS_CAPTION.0 == WS_CAPTION.0 || style & WS_THICKFRAME.0 != 0
+// The outer rectangle has already passed spans(). Invisible resize margins
+// can cover a taskbar even when the actual client area ends above it.
+fn fullscreen_surface(hwnd: HWND, info: &MONITORINFO) -> bool {
+    let style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32;
+    let zoomed = unsafe { IsZoomed(hwnd).as_bool() };
+    let mut client = RECT::default();
+    let mut bounds = RECT::default();
+    if unsafe { GetClientRect(hwnd, &mut client) }.is_err() || unsafe { GetWindowRect(hwnd, &mut bounds) }.is_err() {
+        return false;
     }
+    fills_display(style, zoomed, bounds, client, info.rcMonitor, info.rcWork)
+}
+
+fn fills_display(style: u32, zoomed: bool, bounds: RECT, client: RECT, screen: RECT, work: RECT) -> bool {
+    let framed = style & WS_CAPTION.0 == WS_CAPTION.0 || style & WS_THICKFRAME.0 != 0;
+    // Preserve borderless games, including windows spanning several screens.
+    if !framed && !zoomed {
+        return contains(&bounds, &screen);
+    }
+    // Fullscreen can retain maximize and frame flags. Exact outer and client
+    // sizes exclude overscan and real title bars. With no reserved work area
+    // a framed maximized window is ambiguous: leave it to the shell signal.
+    bounds == screen
+        && client.right == screen.right - screen.left
+        && client.bottom == screen.bottom - screen.top
+        && (!framed || !zoomed || work != screen)
+}
+
+#[test]
+fn fullscreen_uses_client_pixels_across_styles_and_displays() {
+    let screen = RECT {
+        left: 0,
+        top: 0,
+        right: 3072,
+        bottom: 1920,
+    };
+    let work = RECT { bottom: 1919, ..screen };
+    let oversized = RECT {
+        left: -13,
+        top: -13,
+        right: 3085,
+        bottom: 1932,
+    };
+    assert!(fills_display(0x170B0000, true, screen, screen, screen, work));
+    assert!(!fills_display(0x15070000, true, work, work, screen, work));
+    assert!(!fills_display(0x17CF0000, true, oversized, work, screen, work));
+    assert!(fills_display(0x17CF0000, true, screen, screen, screen, work));
+    assert!(!fills_display(0x17CF0000, true, screen, work, screen, work));
+    assert!(!fills_display(0x17CF0000, true, screen, screen, screen, screen));
+    assert!(fills_display(0x80000000, false, screen, screen, screen, screen));
+    assert!(!fills_display(0x80000000, false, work, work, screen, work));
+    let left = RECT {
+        left: -3072,
+        right: 0,
+        ..screen
+    };
+    assert!(fills_display(0x170B0000, true, left, screen, left, left));
 }
 
 fn contains(outer: &RECT, inner: &RECT) -> bool {
@@ -672,6 +750,10 @@ pub fn window_above(island: HWND) -> Option<String> {
 }
 
 fn monitor_rect(mon: HMONITOR) -> Option<RECT> {
+    Some(monitor_info(mon)?.rcMonitor)
+}
+
+fn monitor_info(mon: HMONITOR) -> Option<MONITORINFO> {
     if mon.is_invalid() {
         return None;
     }
@@ -679,7 +761,7 @@ fn monitor_rect(mon: HMONITOR) -> Option<RECT> {
         cbSize: std::mem::size_of::<MONITORINFO>() as u32,
         ..Default::default()
     };
-    unsafe { GetMonitorInfoW(mon, &mut mi).as_bool() }.then_some(mi.rcMonitor)
+    unsafe { GetMonitorInfoW(mon, &mut mi).as_bool() }.then_some(mi)
 }
 
 #[cfg(test)]

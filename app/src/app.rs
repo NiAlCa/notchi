@@ -3070,6 +3070,10 @@ impl App {
         self.peek.as_ref().filter(|_| self.n.alert)
     }
 
+    fn fullscreen_hud_here(&self) -> bool {
+        self.n.fullscreen && !self.n.away && !self.locked && self.hud_here().is_some_and(|k| fullscreen_hud(k, &self.st.settings))
+    }
+
     fn hud_here(&self) -> Option<&HudKind> {
         self.hud.as_ref().filter(|_| self.n.alert)
     }
@@ -3194,7 +3198,38 @@ impl App {
         self.st.calm = self.calm();
         let now = self.st.now;
 
-        let target = self.target_mode();
+        let showing_hud = self.fullscreen_hud_here();
+        let was_visible = self.n.hud_progress > 0.0;
+        let can_fade = self.n.fullscreen && !self.n.away && !self.locked && self.st.settings.fullscreen_hud;
+        let step = dt.clamp(0.0, 0.05) as f32;
+        self.n.hud_progress = if !can_fade {
+            0.0
+        } else if showing_hud {
+            (self.n.hud_progress + step / 0.19).min(1.0)
+        } else {
+            (self.n.hud_progress - step / 0.15).max(0.0)
+        };
+        let progress = self.n.hud_progress;
+        let hud_visible = showing_hud || progress > 0.0;
+        if was_visible && !hud_visible && std::mem::take(&mut self.n.hud_sampled) {
+            self.n.gfx.forget_frozen_glass();
+        }
+        if was_visible && !hud_visible && self.n.hidden() {
+            self.hide_window();
+            self.n.mode = Mode::Closed;
+            self.n.island.snap(self.geom_for(&Mode::Closed));
+        }
+        // Keep the last level during dismissal. A new key press reverses the fade.
+        let target = if hud_visible && !showing_hud {
+            self.n.mode.clone()
+        } else {
+            self.target_mode()
+        };
+        if hud_visible {
+            self.n.outgoing = None;
+            self.n.mode = target.clone();
+            self.n.island.snap(self.geom_for(&target));
+        }
         // Los movimientos que no pintaron dejan un hueco: lo que empiece a
         // moverse en este frame avanza un refresco, no todo el hueco.
         let mut retarget = std::mem::take(&mut self.n.skipped);
@@ -3288,7 +3323,7 @@ impl App {
         let tuning = notchi_core::glass::tuning_for(style);
         let prefs = self.glass_prefs();
         // Sin nadie que lo vea, se queda el cristal que había (A413).
-        let out = self.n.hidden() || self.locked;
+        let out = (self.n.hidden() && !hud_visible) || self.locked;
         // Otro estilo con la mascota dormida: el cristal vuelve lo justo para
         // dibujar el suyo, y se congela ese.
         let was = self.n.drawn_style.replace(style);
@@ -3300,7 +3335,7 @@ impl App {
         }
         self.n.glass_due = (self.n.glass_due || restyled) && tuning.is_some() && self.n.gfx.glass_coming();
         let left = out && restyled || !out && self.n.first_glass.fresh() && !self.glass_running();
-        if tuning.is_none() || left {
+        if tuning.is_none() || (left && !self.n.hud_sampled) || (hud_visible && ((!was_visible && !self.n.hud_sampled) || restyled)) {
             self.n.gfx.forget_frozen_glass();
         }
         let glass_live = self.glass_live();
@@ -3370,16 +3405,34 @@ impl App {
         // oscura (D133); sin cristal, el ahumado con la blanca.
         // Al despertar el notch ya crece, y el primer cristal vivo tarda en
         // llegar: hasta entonces, el congelado a su medida (D528).
-        let waking = glass_live.then_some(body);
+        if hud_visible && glass_ready {
+            self.n.hud_sampled = self.n.gfx.freeze_glass(canvas_px);
+            pinfo!("fullscreen HUD: {:?}, glass cached={}", style, self.n.hud_sampled);
+            self.n.glass.stop(&mut self.n.gfx);
+            glass_fading = false;
+            glass_flip_due = None;
+        }
+        let waking = (glass_live && !hud_visible).then_some(body);
         let frozen_shown = !glass_ready && self.n.gfx.has_frozen_glass(canvas_px, waking.is_some());
         let glass_was_due = self.n.glass_due;
         self.n.glass_seen = false;
-        if glass_ready {
+        if glass_ready && !hud_visible {
             self.glass_arrived();
         }
         // Sin ninguno que enseñar y con el primero al llegar, el notch no se
         // pinta: ni un instante ahumado (A413).
         let coming = tuning.is_some() && self.n.gfx.glass_coming();
+        // Keep the window transparent so the capture backend can start before
+        // the first visible frame. Never delay solid styles or unavailable glass.
+        let waiting_hud = if showing_hud && !was_visible && coming && glass_live && !glass_ready && !frozen_shown {
+            now - *self.n.hud_wait_since.get_or_insert(now) < 0.30
+        } else {
+            self.n.hud_wait_since = None;
+            false
+        };
+        if waiting_hud {
+            self.n.hud_progress = 0.0;
+        }
         let waits = if out {
             coming && !frozen_shown
         } else {
@@ -3393,7 +3446,8 @@ impl App {
         // La skin propia cambia el `Look` del estilo (D180); el cristal claro
         // sigue con su tinta oscura.
         let look = self.painted.frame_look(dark_ink, glass_ready || frozen_shown);
-        self.n.gfx.set_look(self.n.held.unwrap_or(look));
+        let hud_veil = self.painted.frame_veil(dark_ink);
+        self.n.gfx.set_look(if hud_visible { look } else { self.n.held.unwrap_or(look) });
         // Un cambio de lado que espera, o el primer cristal: un frame cuando
         // venza, no un ritmo.
         if let Some(due) = glass_flip_due {
@@ -3402,6 +3456,47 @@ impl App {
         }
         let mut drawn = false;
         let (repaint, anim, focus, ui_live, live_fps) = match self.n.gfx.begin(dirty) {
+            Ok(mut canvas) if waiting_hud => {
+                hits.clear();
+                canvas.blank();
+                drawn = true;
+                (false, false, None, false, None)
+            }
+            Ok(mut canvas) if hud_visible => {
+                hits.clear();
+                self.n.view.closed_seen = [closed_layout::Piece::Nothing; 3];
+                let calm = self.st.calm;
+                let mut paint = |c: &mut Canvas| {
+                    let mut edge = notch_segments(body, geom.r, shoulder);
+                    let glass = if glass_ready {
+                        c.glass(canvas_r)
+                    } else {
+                        frozen_shown && c.frozen_glass(canvas_px, None)
+                    };
+                    if !glass {
+                        c.path(&edge, Some(palette::ISLAND), None);
+                    } else if let Some(veil) = hud_veil {
+                        c.unthemed(|c| c.path(&edge, Some(veil), None));
+                    }
+                    // Follow both shoulders, omitting only the horizontal screen edge.
+                    edge.pop();
+                    let look = c.look();
+                    if look.border_w > 0.0 {
+                        c.path(&edge, None, Some((look.border, look.border_w)));
+                    }
+                    draw_content(c, &mut self.n.input, &mut hits, &mut self.st, &mut self.n.view, &mode, body, now)
+                };
+                let result = if progress < 1.0 {
+                    let alpha = progress * progress * (3.0 - 2.0 * progress);
+                    let size = if calm { 1.0 } else { 0.80 + 0.20 * alpha };
+                    let xf = scale_about(Point::new(body.center().x, 0.0), size);
+                    canvas.layered_in(None, canvas_r, alpha, xf, paint)
+                } else {
+                    paint(&mut canvas)
+                };
+                drawn = true;
+                result
+            }
             Ok(mut canvas) => {
                 hits.clear();
                 if self.n.expanded && !canvas.on_gpu() {
@@ -3579,7 +3674,7 @@ impl App {
                 self.update_hit_mask(now);
             }
         }
-        if drawn && !self.n.shown && !self.n.hidden() {
+        if drawn && !self.n.shown && !out {
             self.n.shown = true;
             unsafe {
                 let _ = ShowWindow(self.n.hwnd, SW_SHOWNOACTIVATE);
@@ -3618,7 +3713,13 @@ impl App {
         // frecuencia completa; el ambiental (ecualizador) cada n refrescos.
         // Movimiento de verdad: ni los frames por cambiar de renderer ni
         // los ambientales (`ui_live`, el ecualizador) cuentan.
-        let motion = !self.n.island.settled() || anim || repaint || had_cmds || self.n.outgoing.is_some() || glass_fading;
+        let motion = (hud_visible && (!showing_hud || progress < 1.0))
+            || !self.n.island.settled()
+            || anim
+            || repaint
+            || had_cmds
+            || self.n.outgoing.is_some()
+            || glass_fading;
         // El frame que congela el cristal recién dibujado con la mascota dormida.
         let settling = glass_was_due && !self.n.glass_due;
         let moving = motion || renderer_changed || handing_over || settling;
@@ -4058,7 +4159,12 @@ impl App {
         if !hud_allowed(&k, &self.st.settings) {
             return;
         }
-        let verdict = arrive(self.blocked(), self.showing(), Incoming::Hud(hud_tag(&k)));
+        let blocked = if fullscreen_hud(&k, &self.st.settings) {
+            self.locked || self.any_open() || self.notches().all(|n| n.away)
+        } else {
+            self.blocked()
+        };
+        let verdict = arrive(blocked, self.showing(), Incoming::Hud(hud_tag(&k)));
         match verdict {
             Verdict::Show | Verdict::Restart => {
                 if self.hud.as_ref() != Some(&k) {
@@ -4106,8 +4212,14 @@ impl App {
     /// El cristal tiene que estar en marcha: estilo de cristal y el notch a
     /// la vista (D113).
     fn glass_wanted(&self) -> bool {
+        // A cold capture may arrive after the entrance animation has finished.
+        // Keep it eligible until the first saved frame or the HUD timeout.
+        self.glass_allowed(!self.n.hidden() || (self.fullscreen_hud_here() && !self.n.hud_sampled))
+    }
+
+    fn glass_allowed(&self, visible: bool) -> bool {
         let s = &self.st.settings;
-        notchi_core::glass::glass_wanted(self.style(), !self.n.hidden() && !self.locked, self.copy_from().is_some())
+        notchi_core::glass::glass_wanted(self.style(), visible && !self.locked, self.copy_from().is_some())
             && !s.saver_now(self.on_battery()).glass
     }
 
@@ -4185,7 +4297,10 @@ impl App {
     /// Con la mascota dormida se queda congelado, sin copia de la pantalla y
     /// sin retener la GPU (O23), salvo que el usuario apague Congelar (D134).
     fn glass_live(&self) -> bool {
-        self.glass_running() && (self.n.glass_due || !glass_frozen(&self.glass_prefs(), self.st.mascot.as_ref(), clock::mono()))
+        self.glass_running()
+            && (self.fullscreen_hud_here()
+                || self.n.glass_due
+                || !glass_frozen(&self.glass_prefs(), self.st.mascot.as_ref(), clock::mono()))
     }
 
     /// Los ajustes del cristal elegido, o los que se arrastran en Ajustes
@@ -4865,7 +4980,9 @@ impl App {
             self.for_each_notch(&mut |app| app.n.island.set_calm(app.calm()));
         }
         // Lo que se ve y se acaba de apagar se quita.
-        if self.hud.as_ref().is_some_and(|h| !hud_allowed(h, &new)) {
+        if self.hud.as_ref().is_some_and(|h| !hud_allowed(h, &new))
+            || (!new.fullscreen_hud && self.notches().any(|n| n.fullscreen && n.alert) && self.hud.is_some())
+        {
             self.dismiss_hud();
         }
         if self.peek.as_ref().is_some_and(|k| !system_peek_allowed(k, &new)) {
@@ -6350,6 +6467,10 @@ fn hud_tag(k: &HudKind) -> HudTag {
         HudKind::CapsLock(_) => HudTag::CapsLock,
         HudKind::Language { .. } => HudTag::Language,
     }
+}
+
+fn fullscreen_hud(k: &HudKind, s: &Settings) -> bool {
+    s.fullscreen_hud && matches!(k, HudKind::Volume { .. } | HudKind::Brightness(_))
 }
 
 /// Si un HUD está encendido en los ajustes (D105).

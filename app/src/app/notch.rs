@@ -56,6 +56,10 @@ pub(super) struct Notch {
     pub(super) outgoing: Option<(Mode, f64, Geom, f32)>,
     /// Escondido: algo a pantalla completa cubre su monitor (D93).
     pub(super) fullscreen: bool,
+    /// Progreso de entrada y salida del HUD a pantalla completa.
+    pub(super) hud_progress: f32,
+    pub(super) hud_sampled: bool,
+    pub(super) hud_wait_since: Option<f64>,
     /// Su pantalla ya no está: escondido hasta que vuelva o se quite (D341).
     pub(super) away: bool,
     pub(super) gfx: Gfx,
@@ -145,6 +149,9 @@ impl Notch {
             shelf_visible: false,
             outgoing: None,
             fullscreen: false,
+            hud_progress: 0.0,
+            hud_sampled: false,
+            hud_wait_since: None,
             away: false,
             gfx,
             big_surface: false,

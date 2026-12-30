@@ -11,11 +11,15 @@ impl App {
     /// en él. Vacío si están todos escondidos.
     #[inline(never)]
     pub(super) fn pick(&self, mode: AlertsOn) -> Vec<HWND> {
+        self.pick_for(mode, false)
+    }
+
+    fn pick_for(&self, mode: AlertsOn, fullscreen_hud: bool) -> Vec<HWND> {
         let all = self.in_order();
         let spot = |(display, n): (usize, &&Notch)| Spot {
             display,
             primary: n.primary,
-            covered: n.hidden(),
+            covered: n.away || (n.fullscreen && !fullscreen_hud),
         };
         let spots: Vec<Spot> = all.iter().enumerate().map(spot).collect();
         let here = window::cursor_monitor();
@@ -46,11 +50,15 @@ impl App {
     /// Elige dónde sale lo que se enseña desde ahora, y ahí se queda aunque el
     /// cursor se vaya. `false` si no hay dónde.
     pub(super) fn place_alert(&mut self) -> bool {
-        let on = self.pick(self.st.settings.displays.alerts);
+        let allow = self.hud.as_ref().is_some_and(|k| fullscreen_hud(k, &self.st.settings));
+        let on = self.pick_for(self.st.settings.displays.alerts, allow);
         self.peek_held = false;
         self.for_each_notch(&mut |app| {
             let here = on.contains(&app.n.hwnd);
             if std::mem::replace(&mut app.n.alert, here) || here {
+                if !here && app.n.hidden() {
+                    app.hide_window();
+                }
                 app.request_frame();
             }
         });
@@ -62,6 +70,9 @@ impl App {
         self.peek_held = false;
         self.for_each_notch(&mut |app| {
             if std::mem::take(&mut app.n.alert) {
+                if app.n.hidden() && app.n.hud_progress == 0.0 {
+                    app.hide_window();
+                }
                 app.request_frame();
             }
         });

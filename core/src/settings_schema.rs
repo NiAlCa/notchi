@@ -1734,6 +1734,13 @@ const ROWS: &[Entry] = &[
     switch!("set.capture", Notch, "In screenshots and screen sharing", hide_in_capture)
         .sub(Text::new("Screenshots, recordings and video calls don't show it"))
         .words(Text::new("privacy record share hide")),
+    switch!(
+        "set.fullscreen_hud",
+        Notch,
+        "Show volume and brightness in full screen",
+        fullscreen_hud
+    )
+    .sub(Text::new("Show these popups even when the notch is hidden")),
     switch!("set.fullscreen", Notch, "In full screen", hide_fullscreen)
         .sub(Text::new("Games, videos and presentations"))
         .words(Text::new("hide")),
@@ -2674,7 +2681,7 @@ static NOTCH: &[Block] = &[
     // Cuándo desaparece el notch: lo decide el usuario, con cualquier
     // estilo (D118).
     Block::Header(Text::new("Hide the notch")),
-    Block::Card(&["set.fullscreen", "set.capture"]),
+    Block::Card(&["set.fullscreen", "set.fullscreen_hud", "set.capture"]),
     Block::Special(Special::GlassNote, &[]),
 ];
 
