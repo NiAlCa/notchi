@@ -27,14 +27,14 @@ language
 notch
   title: "Notch" group: "Notchi"
   visible: true
-  reset: ["hover", "open_close.open_ms", "open_close.close", "open_close.close_ms", "open_close.page", "actions.right_click", "actions.middle_click", "actions.double_click", "actions.wheel", "hide_in_capture", "hide_fullscreen"]
+  reset: ["hover", "open_close.open_ms", "open_close.close", "open_close.close_ms", "open_close.page", "actions.right_click", "actions.middle_click", "actions.double_click", "actions.wheel", "hide_in_capture", "fullscreen_hud", "hide_fullscreen"]
   header "Open and close"
   card ["set.hover", "set.hover.ms", "set.close", "set.close.ms"]
   card ["set.open_page"]
   header "Gestures"
   card ["set.right_click", "set.middle_click", "set.double_click", "set.wheel"]
   header "Hide the notch"
-  card ["set.fullscreen", "set.capture"]
+  card ["set.fullscreen", "set.fullscreen_hud", "set.capture"]
   special GlassNote []
 closed
   title: "Closed notch" group: "Notchi"

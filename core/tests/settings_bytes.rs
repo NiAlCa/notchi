@@ -21,7 +21,14 @@ fn read(text: &str) -> Settings {
 /// Compara con la referencia y exige que releer y reescribir no cambie nada.
 fn check(name: &str, s: &Settings) {
     let out = bytes(s);
-    common::check(&format!("settings/ref/{name}"), &out);
+    // Conserva los archivos anteriores como casos de migración. Comprueba la
+    // nueva línea (incluida su posición) y compara el resto byte a byte.
+    let enabled = name != "changed.json";
+    let line = format!("  \"fullscreen_hud\": {enabled},\n");
+    let text = std::str::from_utf8(&out).unwrap();
+    let (_, after) = text.split_once("\n  \"hide_fullscreen\": ").unwrap();
+    assert!(after.split_once('\n').unwrap().1.starts_with(&line), "{name}");
+    common::check(&format!("settings/ref/{name}"), text.replacen(&line, "", 1).as_bytes());
     assert_eq!(bytes(&read(std::str::from_utf8(&out).unwrap())), out, "{name}: releer cambia bytes");
 }
 
@@ -54,7 +61,8 @@ fn a_v25_file_rewritten_bytes() {
 fn all_changed_settings_bytes() {
     let _alone = addon::scoped(false);
     let input = include_str!("settings/changed.in.json");
-    let s = read(input);
+    let input = input.replacen('{', "{\"fullscreen_hud\":false,", 1);
+    let s = read(&input);
     check("changed.json", &s);
     // Nada de lo escrito en la entrada se ha perdido ni corregido al leerlo.
     let value = |b: &[u8]| serde_json::from_slice::<Value>(b).unwrap();

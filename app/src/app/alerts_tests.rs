@@ -477,3 +477,42 @@ fn a_refused_autostart_is_told_on_the_notch_when_no_window_says_it() {
     assert_eq!(app.peek, Some(PeekKind::AutostartRefused));
     assert!(!app.autostart_refused);
 }
+
+#[test]
+fn fullscreen_only_allows_level_huds_until_timeout() {
+    let (mut app, w) = app(1);
+    app.set_fullscreen(true);
+    app.offer_hud(HudKind::CapsLock(true));
+    assert!(app.hud.is_none());
+    for k in [HudKind::Volume { level: 40, muted: false }, HudKind::Brightness(65)] {
+        app.offer_hud(k);
+        assert_eq!(shown(&mut app, &w), [0]);
+        assert!(app.fullscreen_hud_here() && app.blocked());
+        app.frame(None);
+        assert!(app.n.shown);
+        let advance = |app: &mut App| {
+            app.frame(Some(FrameTick {
+                vblank: app.n.last_frame_t,
+                period: 1.0 / 60.0,
+                resumed: false,
+            }));
+        };
+        for _ in 0..14 {
+            advance(&mut app);
+        }
+        assert_eq!(app.n.hud_progress, 1.0);
+        app.on_timer(TIMER_HUD);
+        advance(&mut app);
+        assert!(app.n.shown && app.n.hud_progress > 0.0 && app.n.hud_progress < 1.0);
+        for _ in 0..12 {
+            advance(&mut app);
+        }
+        assert!(!app.fullscreen_hud_here() && app.n.hidden() && !app.n.shown);
+    }
+    app.st.settings.huds.volume = false;
+    app.offer_hud(HudKind::Volume { level: 50, muted: true });
+    assert!(app.hud.is_none());
+    app.st.settings.fullscreen_hud = false;
+    app.offer_hud(HudKind::Brightness(70));
+    assert!(app.hud.is_none());
+}

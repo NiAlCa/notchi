@@ -869,6 +869,15 @@ set.capture
   default: Bool(false) shown "Off"
   set true: hide_in_capture=true
   control: switch
+set.fullscreen_hud
+  keys: ["fullscreen_hud"]
+  section: notch layer: Shown
+  title: "Show volume and brightness in full screen"
+  subtitle: "Show these popups even when the notch is hidden"
+  json fullscreen_hud=true
+  default: Bool(true) shown "On"
+  set false: fullscreen_hud=false
+  control: switch
 set.fullscreen
   keys: ["hide_fullscreen"]
   section: notch layer: Shown

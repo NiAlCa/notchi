@@ -2343,6 +2343,12 @@
       "core/src/skin.rs"
     ]
   },
+  "5b42c5fc": {
+    "en": "Show volume and brightness in full screen",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
   "5b7b6b15": {
     "en": "Something is dropped on the Shelf",
     "files": [
@@ -5036,6 +5042,12 @@
   },
   "b44efdd1": {
     "en": "Lift on hover",
+    "files": [
+      "core/src/settings_schema.rs"
+    ]
+  },
+  "b46a2a19": {
+    "en": "Show these popups even when the notch is hidden",
     "files": [
       "core/src/settings_schema.rs"
     ]

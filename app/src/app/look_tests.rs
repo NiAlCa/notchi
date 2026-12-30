@@ -630,6 +630,40 @@ fn freeze(app: &mut App) {
 }
 
 #[test]
+fn fullscreen_hud_reuses_the_rendered_glass_until_dismissal() {
+    for style in [Style::Frost, Style::Liquid] {
+        let (mut app, _w, mut next) = asleep_in(style);
+        app.st.mascot = None;
+        app.set_fullscreen(true);
+        app.offer_hud(HudKind::Brightness(55));
+        // Simulate a cold first frame arriving after the entrance has settled.
+        for _ in 0..20 {
+            next(&mut app);
+        }
+        assert_eq!(app.n.hud_progress, 1.0);
+        assert!(app.glass_wanted());
+        assert_eq!(app.n.gfx.look(), app.painted.frame_look(false, false));
+        freeze(&mut app);
+        app.n.hud_sampled = true;
+        assert!(!app.glass_wanted());
+        for _ in 0..18 {
+            next(&mut app);
+        }
+        assert_eq!(ground(&app), FROZEN);
+        app.offer_hud(HudKind::Volume { level: 35, muted: false });
+        next(&mut app);
+        assert_eq!(ground(&app), FROZEN);
+        assert!(!app.glass_live());
+        app.on_timer(TIMER_HUD);
+        for _ in 0..16 {
+            next(&mut app);
+        }
+        assert!(!app.n.shown && !app.n.hud_sampled);
+        assert!(!app.n.gfx.has_frozen_glass(RECT::default(), true));
+    }
+}
+
+#[test]
 fn waking_up_keeps_the_glass_until_the_live_one_arrives() {
     // A412: al abrir desde el reposo largo el notch ya crece, y la copia de la
     // pantalla llega unos frames después.
@@ -694,6 +728,39 @@ fn waiting_in(style: Style) -> (App, Vec<super::tests::Hidden>, impl FnMut(&mut 
 /// Algo del notch se ve.
 fn in_sight(app: &App) -> bool {
     app.n.gfx.pixels().2.iter().any(|b| *b != 0)
+}
+
+#[test]
+fn fullscreen_glass_starts_transparent_and_animates_from_the_first_snapshot() {
+    for style in [Style::Frost, Style::Liquid] {
+        let (mut app, _w, mut next) = waiting_in(style);
+        app.set_fullscreen(true);
+        app.offer_hud(HudKind::Volume { level: 50, muted: false });
+        for _ in 0..3 {
+            next(&mut app);
+            assert!(app.n.shown && !in_sight(&app));
+            assert_eq!(app.n.hud_progress, 0.0);
+        }
+        freeze(&mut app);
+        app.n.hud_sampled = true;
+        next(&mut app);
+        assert!(app.n.hud_progress > 0.0 && app.n.hud_progress < 0.5);
+        for _ in 0..15 {
+            next(&mut app);
+        }
+        assert_eq!(ground(&app), FROZEN);
+    }
+}
+
+#[test]
+fn fullscreen_glass_falls_back_if_the_first_frame_never_arrives() {
+    let (mut app, _w, mut next) = waiting_in(Style::Frost);
+    app.set_fullscreen(true);
+    app.offer_hud(HudKind::Brightness(55));
+    for _ in 0..36 {
+        next(&mut app);
+    }
+    assert!(in_sight(&app));
 }
 
 #[test]

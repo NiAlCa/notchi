@@ -924,6 +924,8 @@ pub struct Settings {
     pub scale: f32,
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub hide_fullscreen: bool,
+    #[serde(deserialize_with = "or_bool::<_, true>")]
+    pub fullscreen_hud: bool,
     /// El notch fuera de capturas, grabaciones y pantallas compartidas, con
     /// cualquier estilo (v3, D117). Apagado de serie; solo lo enciende el
     /// usuario (D221).
@@ -1133,6 +1135,7 @@ impl Settings {
             minimal: false,
             scale: 1.0,
             hide_fullscreen: true,
+            fullscreen_hud: true,
             hide_in_capture: false,
             follow_rusty_skin: false,
             rusty: Parts::default(),
@@ -3093,6 +3096,7 @@ b	c"
             (&25.into(), &SETTINGS_VERSION.into())
         );
         now["settings_version"] = 25.into();
+        assert_eq!(now.as_object_mut().unwrap().remove("fullscreen_hud"), Some(true.into()));
         // Ni lo de la v27: la carátula de una canción (D461).
         assert_eq!(now["closed"].as_object_mut().unwrap().remove("cover"), Some(true.into()));
         // Ni lo de la v33: cuánto se queda en pausa (D612).

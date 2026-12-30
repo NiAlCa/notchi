@@ -488,15 +488,25 @@ impl App {
         let g = self.geom_for(&Mode::Closed);
         self.n.island.snap(g);
         self.n.mode = Mode::Closed;
+        if !self.fullscreen_hud_here() {
+            self.hide_window();
+        }
+        self.schedule_closed_tick();
+        self.watch_desktops();
+        self.watch_resources();
+    }
+
+    pub(super) fn hide_window(&mut self) {
+        self.n.hud_progress = 0.0;
+        self.n.hud_wait_since = None;
+        if std::mem::take(&mut self.n.hud_sampled) {
+            self.n.gfx.forget_frozen_glass();
+        }
         unsafe {
             let _ = ShowWindow(self.n.hwnd, SW_HIDE);
         }
         self.n.gfx.set_shown(false);
         self.n.shown = false;
-        // Ni las piezas que cuentan segundos (D175), ni los recursos.
-        self.schedule_closed_tick();
-        self.watch_desktops();
-        self.watch_resources();
     }
 }
 
