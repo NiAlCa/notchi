@@ -150,6 +150,7 @@ fn run(sink: EventSink, ready: mpsc::Sender<windows::core::Result<u32>>) {
                 if caps {
                     KEYS.with(|k| k.borrow_mut().caps_timer = 0);
                     sink.send(AppEvent::CapsLock(caps_on()));
+                    lang_check(&sink);
                 } else if lang {
                     KEYS.with(|k| k.borrow_mut().lang_timer = 0);
                     lang_check(&sink);
